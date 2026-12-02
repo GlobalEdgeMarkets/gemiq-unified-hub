@@ -59,6 +59,7 @@ Report, reset and e2e rules: see `src/lib/hub/AGENTS.md`.
 - Brand messaging (Admin → Brand → Messaging) lives in `hub_messaging_versions` (one draft, one published numbered version of the whole set) via `src/lib/hub/messaging.server.ts`; merge/order/vocabulary rules in client-safe `src/lib/messaging.ts`; served Approved-only at `/api/public/messaging?property=`. It is a brand feed, not part of the IQ manifest contract, so it needs no manifest bump. Hub assessment pages overlay approved `iq.<key>.*` items via `applyIqCopy` and the home page reads approved `home.*` items via `makeCopy` in `src/lib/hub-page-copy.ts` (built-in text is the fallback in both), and prices in copy are `{price.*}` tokens filled from manifest pricing — never typed.
 - Dimension keys come only from manifest `dimensions` (read via client-safe `src/lib/hub/dimensions.ts`); roll-ups and benchmarks group by key and merge across IQs only for `spine` keys — never join on titles, so renamed labels can't split or merge scores.
 - HubSpot retries (scheduled job and Admin "Retry now") run through `runHubspotRetry` in `src/lib/hub/hubspot-retry.server.ts` and rebuild properties from the stored submission via `src/lib/hub/submission-properties.server.ts` (shared with submit), so retries never replay outdated mappings.
-- Customer report choice lives once in `src/lib/customer-report.ts` (dashboard + Admin share it).
+- Customer report choice: only `src/lib/customer-report.ts`.
 - Return addresses: only `src/lib/return-url.ts`, no suffix matching.
 - Sign-in routing: `nextStep` (auth-checkout.ts); plan aliases: plan-aliases.ts.
+- HubSpot site tracking: only src/components/HubSpotTracking.tsx (prod hosts, not /admin).

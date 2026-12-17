@@ -997,6 +997,7 @@ function Footer() {
           </div>
 
           <div className="flex flex-wrap justify-center gap-6 text-xs text-white/40">
+            <Link to="/methodology" className="hover:text-white">Methodology &amp; sources</Link>
             <a href="mailto:info@globaledgemarkets.com" className="hover:text-white">info@globaledgemarkets.com</a>
             <a href="https://globaledgemarkets.com" target="_blank" rel="noreferrer" className="hover:text-white">globaledgemarkets.com</a>
             <span>© {new Date().getFullYear()} GlobalEdgeMarkets</span>

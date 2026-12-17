@@ -249,9 +249,7 @@ function Page() {
         </section>
         <section className="mt-14 text-xs text-white/45" aria-label="Trademark and readiness-scale attribution">
           <p>
-            CMMI® is a registered trademark of ISACA. GEM.IQ is not affiliated with or endorsed by ISACA,
-            and GEM.IQ results are self-assessments, not CMMI appraisals or ratings. TRL and MRL are public
-            readiness scales developed by NASA and the US Department of Defense.
+            GEM.IQ assessments are built on publicly published frameworks — including NASA/DoD Technology and Manufacturing Readiness Levels, W3C Web Content Accessibility Guidelines, U.S. Customs and international trade rules, and established process-maturity models such as CMMI® — combined with GlobalEdgeMarkets' proprietary scoring methodology. Results are self-assessment indicators, not audits, certifications or appraisals. Formal ratings (for example, CMMI® appraisals or WCAG conformance audits) are conducted by authorized or accredited bodies and may require separate licensing; GEM can prepare your organization for them or connect you with qualified partners. CMMI® is a registered trademark of ISACA; GEM.IQ is not affiliated with or endorsed by ISACA, W3C, NASA or the U.S. Department of Defense.
           </p>
         </section>
       </main>

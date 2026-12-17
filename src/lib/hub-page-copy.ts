@@ -21,7 +21,7 @@ export const HOME_COPY: PageCopyEntry[] = [
   { key: "home.specialist.note", label: "Home: specialist panel footnote", value: "Included in the suite plan alongside every capability diagnostic. More specialist diagnostics are in development." },
   { key: "home.methodology.label", label: "Home: methodology tile label", value: "Executive-grade methodologies" },
   { key: "home.methodology.title", label: "Home: methodology tile heading", value: "GEM maturity scale · TRL/MRL · WCAG-referenced UX · Tariff engineering doctrine" },
-  { key: "home.methodology.body", label: "Home: methodology tile text", value: "Every IQ is built on a peer-reviewed framework — so scores map to language your board already speaks." },
+  { key: "home.methodology.body", label: "Home: methodology tile text", value: "Every IQ draws on recognised frameworks in its discipline — so scores map to language your board already speaks." },
   { key: "home.benchmark.label", label: "Home: dashboard tile label", value: "Unified benchmarking" },
   { key: "home.benchmark.title", label: "Home: dashboard tile heading", value: "One dashboard. Every dimension." },
   { key: "home.benchmark.body", label: "Home: dashboard tile text", value: "Compare your organization across assessments, retakes, and industry peers — all from one view." },

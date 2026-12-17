@@ -44,3 +44,7 @@
 ## Public maturity-model trademark cleanup
 - [x] Apply approved public wording, tier-label cleanup, disclaimers and IQ prompt rule
 - [x] Verify public pages, metadata and existing tests (145 passed); do not publish
+
+## Sources and limits follow-up
+- [x] Replace the unsupported home claim, add the approved statement and footer link, and update IQ prompts and memory
+- [x] Verify public wording, link navigation and all four generated prompts; 145 existing tests passed; do not publish

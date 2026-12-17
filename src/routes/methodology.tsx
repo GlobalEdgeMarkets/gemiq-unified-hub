@@ -52,6 +52,13 @@ function MethodologyPage() {
           ) : null)}
         </div>
 
+        <section className="mt-12">
+          <h2 className="font-heading text-xl text-foreground">Sources and limits</h2>
+          <p className="mt-2 text-foreground/80">
+            GEM.IQ assessments are built on publicly published frameworks — including NASA/DoD Technology and Manufacturing Readiness Levels, W3C Web Content Accessibility Guidelines, U.S. Customs and international trade rules, and established process-maturity models such as CMMI® — combined with GlobalEdgeMarkets' proprietary scoring methodology. Results are self-assessment indicators, not audits, certifications or appraisals. Formal ratings (for example, CMMI® appraisals or WCAG conformance audits) are conducted by authorized or accredited bodies and may require separate licensing; GEM can prepare your organization for them or connect you with qualified partners. CMMI® is a registered trademark of ISACA; GEM.IQ is not affiliated with or endorsed by ISACA, W3C, NASA or the U.S. Department of Defense.
+          </p>
+        </section>
+
         <section className="mt-12 rounded-2xl border border-border/60 bg-card/70 p-6">
           <h2 className="font-heading text-xl text-foreground">The combined GEM.IQ score</h2>
           <p className="mt-2 text-sm text-foreground/80">

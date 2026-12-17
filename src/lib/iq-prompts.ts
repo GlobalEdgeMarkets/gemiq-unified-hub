@@ -19,6 +19,8 @@ export function syncPrompt(app: { key: string; name: string }, manifestVersion: 
    - Never include user data, secrets or error details.
 4. Keep the existing purge-user link, PostHog tracking and report locking exactly as they are.
 Never describe a GEM.IQ result as a CMMI level, rating, certification or appraisal, and never imply ISACA endorsement. Tiers are GlobalEdgeMarkets' own scale.
+Include the following statement verbatim in report footers or disclaimer sections. It describes sources and limits; never present GEM.IQ scoring as certified, validated, peer-reviewed or a CMMI-based score.
+GEM.IQ assessments are built on publicly published frameworks — including NASA/DoD Technology and Manufacturing Readiness Levels, W3C Web Content Accessibility Guidelines, U.S. Customs and international trade rules, and established process-maturity models such as CMMI® — combined with GlobalEdgeMarkets' proprietary scoring methodology. Results are self-assessment indicators, not audits, certifications or appraisals. Formal ratings (for example, CMMI® appraisals or WCAG conformance audits) are conducted by authorized or accredited bodies and may require separate licensing; GEM can prepare your organization for them or connect you with qualified partners. CMMI® is a registered trademark of ISACA; GEM.IQ is not affiliated with or endorsed by ISACA, W3C, NASA or the U.S. Department of Defense.
 
 5. When done, tell me the exact status link address.`;
 }
@@ -57,6 +59,8 @@ export function reportPrompt(app: { key: string; name: string }, manifestVersion
 4. With every submit, include the report text you write in a "recommendations" field: { summary, strengths[], gaps[], recommendations[], next_steps[] } (any subset). The Hub uses it in Hub-built reports and writes the missing parts itself.
 5. Keep sign-in, checkout, the status link, purge-user link and PostHog exactly as they are. Add "report_mode": "<app or hub>" to the hub-status reply.
 Never describe a GEM.IQ result as a CMMI level, rating, certification or appraisal, and never imply ISACA endorsement. Tiers are GlobalEdgeMarkets' own scale.
+Include the following statement verbatim in report footers or disclaimer sections. It describes sources and limits; never present GEM.IQ scoring as certified, validated, peer-reviewed or a CMMI-based score.
+GEM.IQ assessments are built on publicly published frameworks — including NASA/DoD Technology and Manufacturing Readiness Levels, W3C Web Content Accessibility Guidelines, U.S. Customs and international trade rules, and established process-maturity models such as CMMI® — combined with GlobalEdgeMarkets' proprietary scoring methodology. Results are self-assessment indicators, not audits, certifications or appraisals. Formal ratings (for example, CMMI® appraisals or WCAG conformance audits) are conducted by authorized or accredited bodies and may require separate licensing; GEM can prepare your organization for them or connect you with qualified partners. CMMI® is a registered trademark of ISACA; GEM.IQ is not affiliated with or endorsed by ISACA, W3C, NASA or the U.S. Department of Defense.
 
 6. When done, publish and tell me which mode you're showing.`;
 }
@@ -70,5 +74,8 @@ export function contentPrompt(app: { key: string; name: string }, manifestVersio
 4. On submit, send content_version (the Hub version you used; omit when on built-in questions), answers as { questionKey: optionKey }, dimensions as { sectionKey: sectionScore }, score and tier. The Hub re-checks the score and flags mismatches.
 5. Add "content_version" (the loaded Hub version, or null) to the hub-status reply.
 6. A user who started before a new version was published finishes on the version they started with.
+Include the following statement verbatim in report footers or disclaimer sections. It describes sources and limits; never present GEM.IQ scoring as certified, validated, peer-reviewed or a CMMI-based score.
+GEM.IQ assessments are built on publicly published frameworks — including NASA/DoD Technology and Manufacturing Readiness Levels, W3C Web Content Accessibility Guidelines, U.S. Customs and international trade rules, and established process-maturity models such as CMMI® — combined with GlobalEdgeMarkets' proprietary scoring methodology. Results are self-assessment indicators, not audits, certifications or appraisals. Formal ratings (for example, CMMI® appraisals or WCAG conformance audits) are conducted by authorized or accredited bodies and may require separate licensing; GEM can prepare your organization for them or connect you with qualified partners. CMMI® is a registered trademark of ISACA; GEM.IQ is not affiliated with or endorsed by ISACA, W3C, NASA or the U.S. Department of Defense.
+
 7. Keep sign-in, checkout, reports, purge-user and PostHog unchanged. Publish, then tell me the content export link.`;
 }

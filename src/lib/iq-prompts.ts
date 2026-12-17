@@ -18,6 +18,8 @@ export function syncPrompt(app: { key: string; name: string }, manifestVersion: 
    - Each check is a quick self-test: sign_in = the Hub session link responds; checkout_link = the Hub checkout address is configured; purge = the purge-user link exists; posthog = PostHog is configured to the shared project.
    - Never include user data, secrets or error details.
 4. Keep the existing purge-user link, PostHog tracking and report locking exactly as they are.
+Never describe a GEM.IQ result as a CMMI level, rating, certification or appraisal, and never imply ISACA endorsement. Tiers are GlobalEdgeMarkets' own scale.
+
 5. When done, tell me the exact status link address.`;
 }
 
@@ -54,6 +56,8 @@ export function reportPrompt(app: { key: string; name: string }, manifestVersion
    - tiers: use these labels, score ranges (min) and colours for the tier badge.
 4. With every submit, include the report text you write in a "recommendations" field: { summary, strengths[], gaps[], recommendations[], next_steps[] } (any subset). The Hub uses it in Hub-built reports and writes the missing parts itself.
 5. Keep sign-in, checkout, the status link, purge-user link and PostHog exactly as they are. Add "report_mode": "<app or hub>" to the hub-status reply.
+Never describe a GEM.IQ result as a CMMI level, rating, certification or appraisal, and never imply ISACA endorsement. Tiers are GlobalEdgeMarkets' own scale.
+
 6. When done, publish and tell me which mode you're showing.`;
 }
 

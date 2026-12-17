@@ -1002,6 +1002,9 @@ function Footer() {
             <span>© {new Date().getFullYear()} GlobalEdgeMarkets</span>
           </div>
         </div>
+        <p className="mt-6 text-xs text-white/40">
+          GEM.IQ maturity tiers are GlobalEdgeMarkets' own scale. CMMI® is a registered trademark of ISACA; GEM.IQ is not affiliated with or endorsed by ISACA.
+        </p>
       </div>
     </footer>
   );

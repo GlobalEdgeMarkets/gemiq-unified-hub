@@ -20,7 +20,7 @@ export const HOME_COPY: PageCopyEntry[] = [
   { key: "home.specialist.body", label: "Home: specialist panel text", value: "A specialist diagnostic only applies if you carry that exposure. If you import, manufacture abroad, or pay duty, TariffIQ is scored the same way as the capability IQs — but the output is a recoverable dollar figure. No exposure, no need to run it." },
   { key: "home.specialist.note", label: "Home: specialist panel footnote", value: "Included in the suite plan alongside every capability diagnostic. More specialist diagnostics are in development." },
   { key: "home.methodology.label", label: "Home: methodology tile label", value: "Executive-grade methodologies" },
-  { key: "home.methodology.title", label: "Home: methodology tile heading", value: "CMMI · TRL/MRL · WCAG · Tariff engineering doctrine" },
+  { key: "home.methodology.title", label: "Home: methodology tile heading", value: "GEM maturity scale · TRL/MRL · WCAG-referenced UX · Tariff engineering doctrine" },
   { key: "home.methodology.body", label: "Home: methodology tile text", value: "Every IQ is built on a peer-reviewed framework — so scores map to language your board already speaks." },
   { key: "home.benchmark.label", label: "Home: dashboard tile label", value: "Unified benchmarking" },
   { key: "home.benchmark.title", label: "Home: dashboard tile heading", value: "One dashboard. Every dimension." },

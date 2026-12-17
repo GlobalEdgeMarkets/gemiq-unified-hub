@@ -43,6 +43,11 @@ function MethodologyPage() {
             <section key={k}>
               <h2 className="font-heading text-xl text-foreground">{label}</h2>
               <p className="mt-2 whitespace-pre-line text-foreground/80">{m[k]}</p>
+              {k === "maturity_model" && (
+                <p className="mt-2 text-sm text-muted-foreground">
+                  GEM.IQ maturity tiers are GlobalEdgeMarkets' own scale. CMMI® is a registered trademark of ISACA; GEM.IQ is not affiliated with or endorsed by ISACA.
+                </p>
+              )}
             </section>
           ) : null)}
         </div>

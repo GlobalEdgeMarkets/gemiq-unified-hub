@@ -3,14 +3,14 @@ import { Link } from "@tanstack/react-router";
 const DISPLAY = { fontFamily: "'League Spartan', sans-serif" } as const;
 
 const LEVELS = [
-  { n: 1, tier: "Reactive", cmmi: "Initial", trl: "TRL 1–3 · MRL 1–3", pct: 20, color: "#fb7185" },
-  { n: 2, tier: "Developing", cmmi: "Managed", trl: "TRL 4–5 · MRL 4–5", pct: 40, color: "#fbbf24" },
-  { n: 3, tier: "Defined", cmmi: "Defined", trl: "TRL 6–7 · MRL 6–7", pct: 60, color: "#67e8f9" },
-  { n: 4, tier: "Advanced", cmmi: "Quantitatively managed", trl: "TRL 8 · MRL 8–9", pct: 80, color: "#60a5fa" },
-  { n: 5, tier: "Optimized", cmmi: "Optimizing", trl: "TRL 9 · MRL 10", pct: 100, color: "#4ade80" },
+  { n: 1, tier: "Reactive", trl: "TRL 1–3 · MRL 1–3", pct: 20, color: "#fb7185" },
+  { n: 2, tier: "Developing", trl: "TRL 4–5 · MRL 4–5", pct: 40, color: "#fbbf24" },
+  { n: 3, tier: "Defined", trl: "TRL 6–7 · MRL 6–7", pct: 60, color: "#67e8f9" },
+  { n: 4, tier: "Advanced", trl: "TRL 8 · MRL 8–9", pct: 80, color: "#60a5fa" },
+  { n: 5, tier: "Optimized", trl: "TRL 9 · MRL 10", pct: 100, color: "#4ade80" },
 ];
 
-/** CMMI × TRL/MRL maturity ladder — the scale every GEM.IQ score maps to. */
+/** GEM.IQ five-tier maturity ladder (inspired by established maturity models; TRL/MRL bands for reference). */
 export function MaturityLadder() {
   return (
     <section className="mt-20 md:mt-28">
@@ -20,11 +20,12 @@ export function MaturityLadder() {
             One scale, every discipline
           </div>
           <h2 className="mt-2 text-3xl font-bold leading-[1.08] tracking-tight md:text-4xl" style={DISPLAY}>
-            CMMI × TRL/MRL maturity ladder
+            The GEM.IQ maturity ladder
           </h2>
           <p className="mt-3 text-sm leading-relaxed text-white/60">
-            Every dimension of every GEM.IQ assessment is scored on the same five tiers, aligned to CMMI
-            process maturity and to bands of technology and manufacturing readiness. That is what makes
+            Every dimension of every GEM.IQ assessment is scored on the same five tiers, inspired by established
+            process-maturity models such as CMMI® and referenced to bands of technology and manufacturing
+            readiness (TRL/MRL). That is what makes
             scores comparable across trade, product, go-to-market and AI — and comparable quarter over
             quarter.
           </p>
@@ -50,7 +51,6 @@ export function MaturityLadder() {
                 <span className="text-base font-bold tracking-tight" style={{ ...DISPLAY, color: l.color }}>
                   {l.tier}
                 </span>
-                <span className="text-xs text-white/45">{l.cmmi}</span>
                 <span className="ml-auto text-[11px] tabular-nums text-white/40">{l.trl}</span>
               </div>
               <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-white/[0.07]">

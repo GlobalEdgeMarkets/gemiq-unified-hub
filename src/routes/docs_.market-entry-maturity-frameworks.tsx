@@ -3,9 +3,9 @@ import gemLogo from "@/assets/gem-logo-light-white-mint.png.asset.json";
 import { buildHead } from "@/lib/seo";
 
 const URL = "https://gemiq.globaledgemarkets.com/docs/market-entry-maturity-frameworks";
-const TITLE = "Market Entry Maturity Assessment: CMMI, TRL & MRL Guide";
+const TITLE = "Market Entry Maturity Assessment: Applying Maturity Models and TRL/MRL";
 const DESCRIPTION =
-  "How CMMI and TRL/MRL maturity frameworks apply to market entry strategy — a practical executive readiness benchmarking guide from GEM.IQ.";
+  "How established maturity models such as CMMI® and TRL/MRL readiness levels apply to market entry — a practical executive benchmarking guide from GEM.IQ.";
 
 const DISPLAY = { fontFamily: "'League Spartan', sans-serif" } as const;
 
@@ -39,35 +39,35 @@ export const Route = createFileRoute("/docs_/market-entry-maturity-frameworks")(
 const LEVELS = [
   {
     n: "Level 1",
-    cmmi: "Initial / Reactive",
+    tier: "Reactive",
     trl: "TRL 1–3 · MRL 1–3",
     entry:
       "Market interest is opportunistic. No documented entry thesis, no owner, no repeatable qualification of a country or segment.",
   },
   {
     n: "Level 2",
-    cmmi: "Managed / Developing",
+    tier: "Developing",
     trl: "TRL 4–5 · MRL 4–5",
     entry:
       "A first market is chosen and resourced, but decisions rely on individual judgment. Pricing, compliance and channel work restart with each new geography.",
   },
   {
     n: "Level 3",
-    cmmi: "Defined",
+    tier: "Defined",
     trl: "TRL 6–7 · MRL 6–7",
     entry:
       "A documented entry playbook exists: screening criteria, localization scope, regulatory checklist, channel model and a stage-gated launch plan.",
   },
   {
     n: "Level 4",
-    cmmi: "Quantitatively Managed / Advanced",
+    tier: "Advanced",
     trl: "TRL 8 · MRL 8–9",
     entry:
       "Entry decisions are driven by instrumented metrics — landed cost, tariff exposure, CAC by market, time-to-first-revenue — with thresholds agreed in advance.",
   },
   {
     n: "Level 5",
-    cmmi: "Optimizing",
+    tier: "Optimized",
     trl: "TRL 9 · MRL 10",
     entry:
       "The organization runs continuous portfolio optimization across markets: entering, scaling and exiting on evidence, with the playbook improved every cycle.",
@@ -98,13 +98,13 @@ function Page() {
           Guide · Executive readiness benchmarking
         </p>
         <h1 className="mt-3 text-4xl font-bold leading-[1.05] tracking-tight md:text-5xl" style={DISPLAY}>
-          Market entry maturity assessment: applying <span className="text-[#05CFAB]">CMMI</span> and{" "}
+          Market entry maturity assessment: applying maturity models like <span className="text-[#05CFAB]">CMMI®</span> and{" "}
           <span className="text-[#05CFAB]">TRL/MRL</span> to global expansion
         </h1>
         <p className="mt-5 text-lg text-white/70">
           Maturity models were built for software process and hardware readiness — but the same logic
           explains why one company enters a new market predictably and another burns two years learning
-          the same lessons twice. This guide maps CMMI and TRL/MRL onto market entry, then shows how the
+          the same lessons twice. This guide applies the logic of process-maturity models such as CMMI® and of TRL/MRL to market entry, then shows how the
           GEM.IQ assessments score it.
         </p>
 
@@ -114,7 +114,7 @@ function Page() {
           </h2>
           <div className="mt-6 space-y-5 text-white/75">
             <p>
-              <strong className="text-white">CMMI (Capability Maturity Model Integration)</strong> grades an
+              <strong className="text-white">CMMI® (Capability Maturity Model Integration)</strong> grades an
               organization on how repeatable and measurable its processes are, across five levels from
               initial to optimizing. It answers: if the person who ran the last launch left tomorrow, could
               you run the next one as well?
@@ -139,7 +139,8 @@ function Page() {
           </h2>
           <p className="mt-2 text-sm text-white/60">
             GEM.IQ scores every dimension on five tiers — reactive, developing, defined, advanced,
-            optimized — which align to CMMI levels and to bands of TRL/MRL readiness.
+            optimized — which loosely parallel the progression in process-maturity models such as CMMI®
+            and are referenced to bands of TRL/MRL readiness.
           </p>
           <div className="mt-8 space-y-4">
             {LEVELS.map((l) => (
@@ -152,7 +153,7 @@ function Page() {
                     {l.n}
                   </span>
                   <h3 className="text-xl font-bold tracking-tight" style={DISPLAY}>
-                    {l.cmmi}
+                    {l.tier}
                   </h3>
                   <span className="text-xs text-white/45">{l.trl}</span>
                 </div>
@@ -173,8 +174,8 @@ function Page() {
               tier" produces an actionable number; "us, globally" does not.
             </li>
             <li>
-              <strong className="text-white">2. Score process separately from readiness.</strong> A CMMI
-              Level 4 organization can still be TRL 5 in a new market. Conflating them hides the real
+              <strong className="text-white">2. Score process separately from readiness.</strong> An organization
+              with mature, measured processes can still be TRL 5 in a new market. Conflating them hides the real
               constraint.
             </li>
             <li>
@@ -245,6 +246,13 @@ function Page() {
               Back to the Hub
             </Link>
           </div>
+        </section>
+        <section className="mt-14 text-xs text-white/45" aria-label="Trademark and readiness-scale attribution">
+          <p>
+            CMMI® is a registered trademark of ISACA. GEM.IQ is not affiliated with or endorsed by ISACA,
+            and GEM.IQ results are self-assessments, not CMMI appraisals or ratings. TRL and MRL are public
+            readiness scales developed by NASA and the US Department of Defense.
+          </p>
         </section>
       </main>
 

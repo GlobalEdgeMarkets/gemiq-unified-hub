@@ -22,7 +22,13 @@ Never describe a GEM.IQ result as a CMMI level, rating, certification or apprais
 Include the following statement verbatim in report footers or disclaimer sections. It describes sources and limits; never present GEM.IQ scoring as certified, validated, peer-reviewed or a CMMI-based score.
 GEM.IQ assessments are built on publicly published frameworks — including NASA/DoD Technology and Manufacturing Readiness Levels, W3C Web Content Accessibility Guidelines, U.S. Customs and international trade rules, and established process-maturity models such as CMMI® — combined with GlobalEdgeMarkets' proprietary scoring methodology. Results are self-assessment indicators, not audits, certifications or appraisals. Formal ratings (for example, CMMI® appraisals or WCAG conformance audits) are conducted by authorized or accredited bodies and may require separate licensing; GEM can prepare your organization for them or connect you with qualified partners. CMMI® is a registered trademark of ISACA; GEM.IQ is not affiliated with or endorsed by ISACA, W3C, NASA or the U.S. Department of Defense.
 
-5. When done, tell me the exact status link address.`;
+5. Access mode (manifest 1.15.0). Read access.enabled and access.apps["${app.key}"].mode on every manifest refresh; if either is missing or access.enabled is false, behave as "card_trial" (today's behaviour, no change).
+   - Before letting anyone start, call ${HUB}/api/public/billing/check-subscription?assessment=${app.key}&redirect=<this page, URL-encoded> with the Hub session. Start only when can_start is true; otherwise send the person to next_url.
+   - Signed-out buttons: free_score → deep_links.start_free; card_trial → deep_links.signup_trial_*; paid_only → deep_links.buy_single_assessment or deep_links.unlock. Always put this page in redirect.
+   - Submit as today, signed in, with attempt_id. On 402 free_limit_reached or payment_required go to the reply's unlock_url (add ?redirect=<this page>); on 403 email_not_confirmed go to the reply's confirm_url.
+   - A locked result may show only the score, the tier and the three lowest dimensions by name and tier — no numbers per dimension, diagnosis, advice, benchmarks, plan or PDF.
+   - Locked or not always comes from ${HUB}/api/public/submissions/status?id=<submission id>, never from your own logic. Changing the mode never changes results that already exist.
+6. When done, tell me the exact status link address.`;
 }
 
 export function onboardingPrompt(

@@ -71,6 +71,13 @@
       "when": 1791767516694,
       "tag": "0009_hub_messaging",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798555706556,
+      "tag": "0010_access_modes_free_allowance",
+      "breakpoints": true
     }
   ]
 }

@@ -123,13 +123,19 @@ export const Route = createFileRoute("/api/public/submissions/submit")({
           creditId = credit?.id ?? null;
         }
 
-        // Trial enforcement: signed-in users on a `trialing` subscription get
-        // `trial_assessment_limit` free submissions (default 1) across any IQ.
-        // Once exhausted, block with 402 so the IQ can prompt to upgrade.
-        // Anonymous submissions and non-trial subscriptions are unaffected here.
+        // What covers this run is decided once, in src/lib/access-mode.ts (decideAccess):
+        // paid plan → unused trial slot → single credit → free → refuse. In card_trial
+        // mode (the default) this is the behaviour from before access modes existed.
+        // Anonymous submissions are stored as "none" and are locked.
+        const { decideAccess } = await import("@/lib/access-mode");
+        const access = await import("@/lib/hub/access.server");
+        const mode = await access.modeFor(payload.assessment_key);
+        const unlockUrl = `${access.HUB_ORIGIN}/unlock`;
+        let entitlement: import("@/lib/access-mode").Entitlement = "none";
         let trialSubId: string | null = null;
         let trialUsedBefore = 0;
         let hasPaidSub = false;
+        let freeUserId: string | null = null;
         if (user?.id) {
           const { data: sub } = await selectCurrentSubscription<{
             id: string;
@@ -140,58 +146,83 @@ export const Route = createFileRoute("/api/public/submissions/submit")({
             selected_assessments: string[] | null;
           }>(svc, user.id, "id,status,trial_assessments_used,trial_assessment_limit,lookup_key,selected_assessments");
 
-          hasPaidSub = sub?.status === "active";
+          const paidPlan = sub?.status === "active";
+          const trialing = sub?.status === "trialing";
+          const used = sub?.trial_assessments_used ?? 0;
+          const trialLimit = sub?.trial_assessment_limit ?? 1;
 
           // Growth plan: covers a fixed number of different assessments, picked
           // once — the first ones taken. Retakes of a picked assessment are free;
           // a new one beyond the limit needs an upgrade (or a single credit).
-          if (sub && hasPaidSub) {
+          const picks = sub?.selected_assessments ?? [];
+          let planLimit: number | null = null;
+          let planLimitHit = false;
+          let addPick = false;
+          if (sub && paidPlan) {
             const { planByLookupKey } = await import("@/lib/hub/stripe");
             const plan = planByLookupKey(sub.lookup_key);
-            const limit = plan?.tier === "growth" ? (plan.assessments_included ?? 3) : null;
-            if (limit != null) {
-              const picks = sub.selected_assessments ?? [];
-              if (!picks.includes(payload.assessment_key)) {
-                if (picks.length >= limit) {
-                  if (!creditId) {
-                    await captureServer("plan_limit_reached", user.id, {
-                      assessment_key: payload.assessment_key, source: sourceFromRequest(request), picks, limit,
-                    });
-                    return json({
-                      error: "plan_limit_reached",
-                      selected_assessments: picks,
-                      plan_assessment_limit: limit,
-                      message: `Your Growth plan covers ${limit} assessments (${picks.join(", ")}). Upgrade to Complete to add more.`,
-                    }, { status: 402 }, request);
-                  }
-                  hasPaidSub = false; // fall through to the single credit
-                } else {
-                  await svc.from("subscriptions")
-                    .update({ selected_assessments: [...picks, payload.assessment_key] })
-                    .eq("id", sub.id);
-                }
-              }
+            planLimit = plan?.tier === "growth" ? (plan.assessments_included ?? 3) : null;
+            if (planLimit != null && !picks.includes(payload.assessment_key)) {
+              if (picks.length >= planLimit) planLimitHit = true;
+              else addPick = true;
             }
           }
-          if (sub && sub.status === "trialing") {
-            const used = sub.trial_assessments_used ?? 0;
-            const limit = sub.trial_assessment_limit ?? 1;
-            if (used >= limit && !creditId) {
-              await captureServer("trial_limit_reached", user.id, {
-                assessment_key: payload.assessment_key, source: sourceFromRequest(request), used, limit,
-              });
-              return json({
-                error: "trial_limit_reached",
-                trial_assessments_used: used,
-                trial_assessment_limit: limit,
-                message: "Your 7-day trial includes 1 free scored assessment. Upgrade to continue.",
-              }, { status: 402 }, request);
-            }
-            if (used < limit) {
-              trialSubId = sub.id;
-              trialUsedBefore = used;
+
+          // The free allowance is only looked up when nothing else can cover the run.
+          const needsFree = mode === "free_score" && !paidPlan && !trialing && !creditId;
+          const free = needsFree
+            ? await access.freeState(user.id, ownEmail ?? email)
+            : { emailChecked: false, freeAvailable: false };
+
+          const decision = decideAccess({
+            mode, signedIn: true, paidPlan, planLimitHit, trialing,
+            trialSlotFree: used < trialLimit, credit: !!creditId,
+            emailChecked: free.emailChecked, freeAvailable: free.freeAvailable,
+          });
+          if (!decision.ok) {
+            const source = sourceFromRequest(request);
+            await captureServer(decision.error, user.id, { assessment_key: payload.assessment_key, source, mode, picks, used, limit: decision.error === "trial_limit_reached" ? trialLimit : planLimit });
+            switch (decision.error) {
+              case "plan_limit_reached":
+                return json({
+                  error: "plan_limit_reached",
+                  selected_assessments: picks,
+                  plan_assessment_limit: planLimit,
+                  message: `Your Growth plan covers ${planLimit} assessments (${picks.join(", ")}). Upgrade to Complete to add more.`,
+                }, { status: 402 }, request);
+              case "trial_limit_reached":
+                return json({
+                  error: "trial_limit_reached",
+                  trial_assessments_used: used,
+                  trial_assessment_limit: trialLimit,
+                  message: "Your 7-day trial includes 1 free scored assessment. Upgrade to continue.",
+                }, { status: 402 }, request);
+              case "free_limit_reached":
+                return json({
+                  error: "free_limit_reached", unlock_url: unlockUrl,
+                  message: "Your free assessment has been used. Choose a plan to continue.",
+                }, { status: 402 }, request);
+              case "email_not_confirmed":
+                return json({
+                  error: "email_not_confirmed", confirm_url: `${access.HUB_ORIGIN}/auth?mode=signin&free=1`,
+                  message: "Confirm your email address to take your free assessment.",
+                }, { status: 403 }, request);
+              case "payment_required":
+                return json({
+                  error: "payment_required", unlock_url: unlockUrl,
+                  message: "This assessment needs a plan or a single-assessment purchase.",
+                }, { status: 402 }, request);
             }
           }
+          entitlement = decision.entitlement;
+          hasPaidSub = entitlement === "subscription";
+          if (hasPaidSub && addPick && sub) {
+            await svc.from("subscriptions")
+              .update({ selected_assessments: [...picks, payload.assessment_key] })
+              .eq("id", sub.id);
+          }
+          if (entitlement === "trial" && sub) { trialSubId = sub.id; trialUsedBefore = used; }
+          if (entitlement === "free") freeUserId = user.id;
         }
 
 
@@ -208,10 +239,17 @@ export const Route = createFileRoute("/api/public/submissions/submit")({
           .maybeSingle();
         if (dupe && !payload.attempt_id) return json({ id: dupe.id, deduped: true, hubspot_contact_id: dupe.hubspot_contact_id }, undefined, request);
 
+        // Take the account's one free assessment before saving, so two simultaneous
+        // submits cannot both be accepted. It is given back if the save fails.
+        if (freeUserId && !(await access.claimFree(freeUserId, ownEmail ?? email, payload.assessment_key))) {
+          return json({
+            error: "free_limit_reached", unlock_url: unlockUrl,
+            message: "Your free assessment has been used. Choose a plan to continue.",
+          }, { status: 402 }, request);
+        }
+
         // Persist. `detail` is folded into metadata alongside anything the IQ sent.
-        // Signed-in with nothing covering the run → "unpaid" (report locked).
-        // Anonymous submissions keep "none" so other IQs' behavior is unchanged.
-        const entitlement = hasPaidSub ? "subscription" : trialSubId ? "trial" : creditId ? "single_credit" : user?.id ? "unpaid" : "none";
+        // `entitlement` records what covered the run (see decideAccess above).
         const mergedMetadata = { ...(payload.metadata ?? {}), detail: payload.detail ?? {}, entitlement, ...(payload.recommendations ? { recommendations: payload.recommendations } : {}) };
         const { data: inserted, error: insErr } = await svc
           .from("submissions")
@@ -230,11 +268,14 @@ export const Route = createFileRoute("/api/public/submissions/submit")({
           })
           .select("id,submitted_at")
           .single();
+        if ((insErr || !inserted) && freeUserId) await access.releaseFree(freeUserId);
         if (insErr?.code === "23505" && payload.attempt_id) {
           const prior = await findAttempt();
           if (prior) return attemptReply(prior);
         }
         if (insErr || !inserted) return json({ error: "db_insert_failed", detail: insErr?.message }, { status: 500 }, request);
+
+        if (freeUserId) await access.attachFree(freeUserId, inserted.id);
 
         // Increment trial usage after a successful insert. Best-effort; a rare race
         // could allow a second concurrent submission — acceptable for a $99 trial.
@@ -253,7 +294,7 @@ export const Route = createFileRoute("/api/public/submissions/submit")({
 
         // Consume a one-time credit only when nothing else covered this run
         // (no paid subscription, and it wasn't taken out of the free trial).
-        if (creditId && !hasPaidSub && !trialSubId) {
+        if (creditId && entitlement === "single_credit") {
           await svc.from("assessment_credits")
             .update({
               consumed_at: new Date().toISOString(),

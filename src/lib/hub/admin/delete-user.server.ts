@@ -111,6 +111,10 @@ export async function runDeleteUser(rawEmail: string) {
   if (subIds.length) await run("retry queue", () => db.from("retry_queue").delete().in("submission_id", subIds));
   await run("submissions", () => db.from("submissions").delete().ilike("email", email));
   await run("credits", () => db.from("assessment_credits").delete().ilike("email", email));
+  {
+    const err = await (await import("@/lib/hub/access.server")).deleteFreeRecords(email, ids);
+    steps.push({ step: "free assessment record", ok: !err, detail: err ? "database error" : undefined });
+  }
   if (ids.length) {
     await run("subscriptions", () => db.from("subscriptions").delete().in("user_id", ids));
     await run("profiles", () => db.from("profiles").delete().in("id", ids));

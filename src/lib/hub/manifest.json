@@ -1,7 +1,7 @@
 {
   "$schema": "https://gemiq.globaledgemarkets.com/manifest.schema.json",
-  "version": "1.14.1",
-  "updated_at": "2026-11-27",
+  "version": "1.15.0",
+  "updated_at": "2026-12-29",
   "hub": {
     "origin": "https://gemiq.globaledgemarkets.com",
     "docs_url": "https://gemiq.globaledgemarkets.com/docs",
@@ -81,7 +81,10 @@
         "interval": "month",
         "assessments_included": 3,
         "lookup_key": "gemiq_growth_monthly",
-        "includes": ["Three assessments you choose", "The combined report"]
+        "includes": [
+          "Three assessments you choose",
+          "The combined report"
+        ]
       },
       {
         "id": "gemiq_complete_monthly",
@@ -91,7 +94,11 @@
         "interval": "month",
         "assessments_included": null,
         "lookup_key": "gemiq_complete_monthly",
-        "includes": ["All assessments", "Combined report", "Quarterly retakes"]
+        "includes": [
+          "All assessments",
+          "Combined report",
+          "Quarterly retakes"
+        ]
       },
       {
         "id": "gemiq_complete_annual",
@@ -101,7 +108,11 @@
         "interval": "year",
         "assessments_included": null,
         "lookup_key": "gemiq_complete_annual",
-        "includes": ["All assessments", "Combined report", "Quarterly retakes"]
+        "includes": [
+          "All assessments",
+          "Combined report",
+          "Quarterly retakes"
+        ]
       }
     ]
   },
@@ -162,7 +173,8 @@
     "portal": "https://gemiq.globaledgemarkets.com/dashboard",
     "dashboard": "https://gemiq.globaledgemarkets.com/dashboard",
     "manage_billing": "https://gemiq.globaledgemarkets.com/dashboard?billing=1",
-    "unlock": "https://gemiq.globaledgemarkets.com/unlock?redirect={return_url}"
+    "unlock": "https://gemiq.globaledgemarkets.com/unlock?redirect={return_url}",
+    "start_free": "https://gemiq.globaledgemarkets.com/auth?mode=signup&free=1&redirect={return_url}"
   },
   "contracts": {
     "status_endpoint": {
@@ -219,7 +231,8 @@
     "methodology": "Optional content fields: methodology { summary, frameworks[], comparison, references[{ title, url? }] }, sections[].rationale and questions[].rationale (\"Why we ask this\"). Show them when present. Hub-wide methodology: /methodology.",
     "scoring_rule": "question = chosen option points (0-100); section = weighted average of answered questions (question.weight); overall = weighted average of answered sections (section.weight), rounded; tier = highest tier with min <= overall",
     "crm_rule": "Only the Hub writes to HubSpot. Assessments send results to the Hub and never call HubSpot directly.",
-    "checkout_rule": "IQs should send trial, purchase and unlock buttons to the Hub's deep_links (signup_trial_*, buy_single_assessment, unlock), adding &redirect=<IQ page URL> (URL-encoded; ?redirect= for unlock); the Hub runs checkout and returns there after checkout or cancel. Direct checkout calls (SDK createCheckout/startCheckout/buySingleAssessment) are still accepted from registered IQ sites until every IQ has moved. Only registered IQ hosts are honoured."
+    "checkout_rule": "IQs should send trial, purchase and unlock buttons to the Hub's deep_links (signup_trial_*, buy_single_assessment, unlock), adding &redirect=<IQ page URL> (URL-encoded; ?redirect= for unlock); the Hub runs checkout and returns there after checkout or cancel. Direct checkout calls (SDK createCheckout/startCheckout/buySingleAssessment) are still accepted from registered IQ sites until every IQ has moved. Only registered IQ hosts are honoured.",
+    "access_rule": "Each assessment has an access mode at access.apps[<key>].mode: free_score (account, no card, email confirmed with the Hub; one free assessment per account; result locked), card_trial (card up front, trial) or paid_only (active paid plan or a single purchase). If access is missing or access.enabled is false, act as card_trial. Before starting, call GET /api/public/billing/check-subscription?assessment=<key>&redirect=<your page> and start only when can_start is true; otherwise send the person to next_url (start_blocked_reason: sign_in | confirm_email | free_used | trial_used | plan_limit | payment_required). Signed-out links: free_score -> deep_links.start_free, card_trial -> deep_links.signup_trial_*, paid_only -> deep_links.buy_single_assessment or deep_links.unlock, always with redirect. Submit signed in with attempt_id. Refusals: 402 free_limit_reached and 402 payment_required carry unlock_url; 403 email_not_confirmed carries confirm_url; 402 trial_limit_reached and plan_limit_reached are unchanged. A locked view may show score, tier and the three lowest dimensions by name and tier, nothing else. Locked or not always comes from the submissions status endpoint. Changing a mode never changes existing results."
   },
   "dimensions": {
     "spine": [
@@ -287,5 +300,33 @@
       "uxiq": []
     },
     "rules": "Keys are permanent machine IDs. Never join on display titles."
+  },
+  "access": {
+    "enabled": false,
+    "default_mode": "card_trial",
+    "apps": {
+      "gtmiq": {
+        "mode": "card_trial"
+      },
+      "salesiq": {
+        "mode": "card_trial"
+      },
+      "productiq": {
+        "mode": "card_trial"
+      },
+      "aitransformiq": {
+        "mode": "card_trial"
+      },
+      "uxiq": {
+        "mode": "card_trial"
+      },
+      "tariffiq": {
+        "mode": "card_trial"
+      }
+    },
+    "free": {
+      "assessments_per_account": 1,
+      "locked_view": "score_tier_top3_gaps"
+    }
   }
 }

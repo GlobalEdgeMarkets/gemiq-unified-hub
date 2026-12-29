@@ -14,6 +14,7 @@ import { Route as AccountRouteImport } from './routes/account'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as AitransformiqRouteImport } from './routes/aitransformiq'
 import { Route as AuthRouteImport } from './routes/auth'
+import { Route as ConfirmEmailRouteImport } from './routes/confirm-email'
 import { Route as DashboardRouteImport } from './routes/dashboard'
 import { Route as DocsRouteImport } from './routes/docs'
 import { Route as GtmiqRouteImport } from './routes/gtmiq'
@@ -82,6 +83,11 @@ const AitransformiqRoute = AitransformiqRouteImport.update({
 const AuthRoute = AuthRouteImport.update({
   id: '/auth',
   path: '/auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ConfirmEmailRoute = ConfirmEmailRouteImport.update({
+  id: '/confirm-email',
+  path: '/confirm-email',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DashboardRoute = DashboardRouteImport.update({
@@ -328,6 +334,7 @@ export interface FileRoutesByFullPath {
   '/admin': typeof AdminRoute
   '/aitransformiq': typeof AitransformiqRoute
   '/auth': typeof AuthRoute
+  '/confirm-email': typeof ConfirmEmailRoute
   '/dashboard': typeof DashboardRoute
   '/docs': typeof DocsRoute
   '/gtmiq': typeof GtmiqRoute
@@ -379,6 +386,7 @@ export interface FileRoutesByTo {
   '/admin': typeof AdminRoute
   '/aitransformiq': typeof AitransformiqRoute
   '/auth': typeof AuthRoute
+  '/confirm-email': typeof ConfirmEmailRoute
   '/dashboard': typeof DashboardRoute
   '/docs': typeof DocsRoute
   '/gtmiq': typeof GtmiqRoute
@@ -431,6 +439,7 @@ export interface FileRoutesById {
   '/admin': typeof AdminRoute
   '/aitransformiq': typeof AitransformiqRoute
   '/auth': typeof AuthRoute
+  '/confirm-email': typeof ConfirmEmailRoute
   '/dashboard': typeof DashboardRoute
   '/docs': typeof DocsRoute
   '/gtmiq': typeof GtmiqRoute
@@ -484,6 +493,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/aitransformiq'
     | '/auth'
+    | '/confirm-email'
     | '/dashboard'
     | '/docs'
     | '/gtmiq'
@@ -535,6 +545,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/aitransformiq'
     | '/auth'
+    | '/confirm-email'
     | '/dashboard'
     | '/docs'
     | '/gtmiq'
@@ -586,6 +597,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/aitransformiq'
     | '/auth'
+    | '/confirm-email'
     | '/dashboard'
     | '/docs'
     | '/gtmiq'
@@ -638,6 +650,7 @@ export interface RootRouteChildren {
   AdminRoute: typeof AdminRoute
   AitransformiqRoute: typeof AitransformiqRoute
   AuthRoute: typeof AuthRoute
+  ConfirmEmailRoute: typeof ConfirmEmailRoute
   DashboardRoute: typeof DashboardRoute
   DocsRoute: typeof DocsRoute
   GtmiqRoute: typeof GtmiqRoute
@@ -717,6 +730,13 @@ declare module '@tanstack/react-router' {
       path: '/auth'
       fullPath: '/auth'
       preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/confirm-email': {
+      id: '/confirm-email'
+      path: '/confirm-email'
+      fullPath: '/confirm-email'
+      preLoaderRoute: typeof ConfirmEmailRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/dashboard': {
@@ -1060,6 +1080,7 @@ const rootRouteChildren: RootRouteChildren = {
   AdminRoute: AdminRoute,
   AitransformiqRoute: AitransformiqRoute,
   AuthRoute: AuthRoute,
+  ConfirmEmailRoute: ConfirmEmailRoute,
   DashboardRoute: DashboardRoute,
   DocsRoute: DocsRoute,
   GtmiqRoute: GtmiqRoute,

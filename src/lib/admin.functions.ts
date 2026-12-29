@@ -178,7 +178,8 @@ export const adminListApps = createServerFn({ method: "GET" })
       const row = pickLatestReal(rows ?? [], (em) => e2e.matchesTestPattern(em, base));
       dimension_keys[a.key] = row ? checkDimensionKeys(a.key, row.dimensions) : null;
     }));
-    return { apps, global, manifest_version: manifest.version, dimension_keys };
+    const free_usage = await (await import("@/lib/hub/access.server")).freeUsage().catch(() => ({ total: 0, last7: 0 }));
+    return { apps, global, manifest_version: manifest.version, dimension_keys, free_usage };
   });
 
 export const adminUpdateApp = createServerFn({ method: "POST" })
@@ -193,6 +194,7 @@ export const adminUpdateApp = createServerFn({ method: "POST" })
         status_url: z.string().url().nullable().optional(),
         purge_url: z.string().url().nullable().optional(),
         lifecycle: z.enum(["onboarding", "live", "retired"]).optional(),
+        access_mode: z.enum(["free_score", "card_trial", "paid_only"]).optional(),
       }),
     }).parse(input),
   )
@@ -212,7 +214,8 @@ export const adminUpdateGlobal = createServerFn({ method: "POST" })
       checkout_cta: z.string().max(120).nullable(),
       guarantee_line: z.string().max(200).nullable(),
       trial_line: z.string().max(400).nullable(),
-    }).parse(input),
+      access_modes_enabled: z.boolean(),
+    }).partial().parse(input),
   )
   .handler(async ({ data, context }) => {
     const { assertAdmin } = await import("@/lib/hub/admin/guard.server");

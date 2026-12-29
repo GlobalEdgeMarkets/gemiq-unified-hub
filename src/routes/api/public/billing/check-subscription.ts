@@ -11,7 +11,33 @@ export const Route = createFileRoute("/api/public/billing/check-subscription")({
         const setCookies: string[] = [];
         const supabase = createHubSupabaseSSR(request, setCookies);
         const { data: { user } } = await supabase.auth.getUser();
-        if (!user) return json({ active: false, authenticated: false }, undefined, request);
+        // Optional: ?assessment=<key>&redirect=<IQ page> adds a start decision for that assessment.
+        const params = new URL(request.url).searchParams;
+        const rawKey = params.get("assessment") ?? "";
+        const assessment = /^[a-z0-9]{2,32}$/.test(rawKey) ? rawKey : null;
+        const { startDecision, nextUrl } = await import("@/lib/access-mode");
+        const accessSrv = await import("@/lib/hub/access.server");
+        const mode = assessment ? await accessSrv.modeFor(assessment) : null;
+        const safeRedirect = assessment && params.get("redirect")
+          ? await (await import("@/lib/return-url.server")).safeReturnUrl(params.get("redirect")).catch(() => null)
+          : null;
+        const startFields = (facts: Omit<import("@/lib/access-mode").AccessFacts, "mode">) => {
+          if (!assessment || !mode) return {};
+          const d = startDecision({ ...facts, mode });
+          return {
+            access_mode: mode,
+            can_start: d.can_start,
+            start_blocked_reason: d.reason,
+            next_url: nextUrl(accessSrv.HUB_ORIGIN, mode, d.reason, safeRedirect),
+          };
+        };
+
+        if (!user) {
+          return json({
+            active: false, authenticated: false,
+            ...startFields({ signedIn: false, paidPlan: false, planLimitHit: false, trialing: false, trialSlotFree: false, credit: false, emailChecked: false, freeAvailable: false }),
+          }, undefined, request);
+        }
 
         const svc = createHubServiceClient();
         const COLUMNS = "status,lookup_key,current_period_end,cancel_at_period_end,stripe_subscription_id,trial_ends_at,trial_assessments_used,trial_assessment_limit,selected_assessments";
@@ -59,8 +85,22 @@ export const Route = createFileRoute("/api/public/billing/check-subscription")({
         const plan = planByLookupKey(data?.lookup_key);
         const planLimit = plan?.tier === "growth" ? (plan.assessments_included ?? 3) : null;
 
+        // One free assessment per account (free_score assessments). Never blocks the reply.
+        const free = await accessSrv.freeState(user.id, user.email ?? "")
+          .catch(() => ({ emailChecked: false, freeAvailable: false }));
+        const picks = data?.selected_assessments ?? [];
+        const paidPlan = data?.status === "active";
+
         return json({
           authenticated: true,
+          free_available: free.freeAvailable,
+          email_confirmed: free.emailChecked,
+          ...startFields({
+            signedIn: true, paidPlan,
+            planLimitHit: paidPlan && planLimit != null && !!assessment && !picks.includes(assessment) && picks.length >= planLimit,
+            trialing, trialSlotFree: trialing && !trialExhausted, credit: (creditsAvailable ?? 0) > 0,
+            emailChecked: free.emailChecked, freeAvailable: free.freeAvailable,
+          }),
           plan_tier: active ? (plan?.tier ?? "complete") : null,
           selected_assessments: data?.selected_assessments ?? [],
           plan_assessment_limit: planLimit,

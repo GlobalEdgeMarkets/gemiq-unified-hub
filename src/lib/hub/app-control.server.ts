@@ -2,6 +2,7 @@
 // pause/notice), global editable wording, health checks against each app's
 // hub-status link, and onboarding verification. Server-only.
 import { createHubServiceClient } from "./supabase-server";
+import { resolveMode } from "@/lib/access-mode";
 
 export type NoticeLevel = "info" | "warning" | "critical";
 
@@ -15,6 +16,8 @@ export type IqAppRow = {
   status_url: string | null;
   lifecycle: "onboarding" | "live" | "retired";
   paused: boolean;
+  /** free_score | card_trial | paid_only — rules in src/lib/access-mode.ts. */
+  access_mode: string;
   notice: string | null;
   notice_level: NoticeLevel;
   onboarding_checks: Record<string, { ok: boolean; at: string; detail?: string }>;
@@ -28,6 +31,8 @@ export type GlobalSettings = {
   checkout_cta: string | null;
   guarantee_line: string | null;
   trial_line: string | null;
+  /** Master switch for access modes; off = every assessment is card_trial. */
+  access_modes_enabled: boolean;
   updated_at: string;
 };
 
@@ -54,6 +59,7 @@ export async function getPublicControl(): Promise<{
   global: { notice: string | null; notice_level: NoticeLevel };
   apps: Record<string, { paused: boolean; notice: string | null; notice_level: NoticeLevel; lifecycle: string }>;
   copy: { checkout_cta: string | null; guarantee_line: string | null; trial_line: string | null };
+  access: { enabled: boolean; apps: Record<string, { mode: string }> };
 } | null> {
   try {
     const [apps, g] = await Promise.all([listApps(), getGlobal()]);
@@ -67,6 +73,10 @@ export async function getPublicControl(): Promise<{
         guarantee_line: g?.guarantee_line ?? null,
         trial_line: g?.trial_line ?? null,
       },
+      access: {
+        enabled: g?.access_modes_enabled === true,
+        apps: Object.fromEntries(apps.map((a) => [a.key, { mode: resolveMode(g?.access_modes_enabled === true, a.access_mode) }])),
+      },
     };
   } catch (e) {
     console.error("[app-control] public control unavailable", e);
@@ -76,7 +86,7 @@ export async function getPublicControl(): Promise<{
 
 export async function updateApp(
   key: string,
-  patch: Partial<Pick<IqAppRow, "paused" | "notice" | "notice_level" | "purge_url" | "status_url" | "site_url" | "lifecycle" | "description">>,
+  patch: Partial<Pick<IqAppRow, "paused" | "notice" | "notice_level" | "purge_url" | "status_url" | "site_url" | "lifecycle" | "description" | "access_mode">>,
   by: string,
 ) {
   const { error } = await db()

@@ -1,4 +1,5 @@
 // Report settings shape, defaults and pure helpers. Client-safe (no DB, no secrets).
+import { UNLOCKED_ENTITLEMENTS } from "@/lib/access-mode";
 // Stored in hub_report_settings: one "global" row + optional per-app override rows.
 
 export const SECTION_KEYS = [
@@ -150,12 +151,16 @@ export function tierFor(score: number | null, tiers: TierDef[]): TierDef | null 
   return hit;
 }
 
-/** Final lock decision: admin override wins, else trial runs stay locked until a plan is active. */
+/**
+ * Final lock decision: admin override wins; otherwise a result is unlocked only when a paid plan
+ * is active or it was covered by a plan or a single purchase. Free, trial, unpaid, anonymous and
+ * unmarked results are all locked.
+ */
 export function isReportLocked(row: { report_unlocked_override: boolean | null; metadata: unknown }, planActive: boolean): boolean {
   if (row.report_unlocked_override === true) return false;
   if (row.report_unlocked_override === false) return true;
   const ent = row.metadata && typeof row.metadata === "object" ? (row.metadata as { entitlement?: unknown }).entitlement : null;
-  return !planActive && (ent === "trial" || ent === "unpaid");
+  return !planActive && !(typeof ent === "string" && UNLOCKED_ENTITLEMENTS.includes(ent));
 }
 
 export function reportTitle(pattern: string, vars: { assessment: string; company?: string | null; name?: string | null }): string {

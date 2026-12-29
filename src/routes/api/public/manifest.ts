@@ -63,6 +63,10 @@ export const Route = createFileRoute("/api/public/manifest")({
           control: control
             ? { global: control.global, apps: control.apps }
             : { global: { notice: null, notice_level: "info" }, apps: {} },
+          // Live access modes (Admin); the static block (all card_trial, off) wins if the DB is down.
+          access: control
+            ? { ...manifest.access, enabled: control.access.enabled, apps: { ...manifest.access.apps, ...control.access.apps } }
+            : manifest.access,
           // Live report settings; null when the DB is unreachable (IQs keep their last copy).
           report,
           // Published Hub content version per IQ (null = none published; keep built-in questions).

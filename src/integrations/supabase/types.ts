@@ -251,8 +251,60 @@ export type Database = {
         }
         Relationships: []
       }
+      hub_free_access: {
+        Row: {
+          assessment_key: string | null
+          created_at: string
+          email: string
+          email_key: string
+          email_verified_at: string | null
+          submission_id: string | null
+          updated_at: string
+          used_at: string | null
+          user_id: string
+          verify_sent_at: string | null
+          verify_token_hash: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          assessment_key?: string | null
+          created_at?: string
+          email: string
+          email_key: string
+          email_verified_at?: string | null
+          submission_id?: string | null
+          updated_at?: string
+          used_at?: string | null
+          user_id: string
+          verify_sent_at?: string | null
+          verify_token_hash?: string | null
+        }
+        Update: {
+          assessment_key?: string | null
+          created_at?: string
+          email?: string
+          email_key?: string
+          email_verified_at?: string | null
+          submission_id?: string | null
+          updated_at?: string
+          used_at?: string | null
+          user_id?: string
+          verify_sent_at?: string | null
+          verify_token_hash?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "hub_free_access_submission_id_fkey"
+            columns: ["submission_id"]
+            isOneToOne: false
+            referencedRelation: "submissions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       hub_global_settings: {
         Row: {
+          access_modes_enabled: boolean
           checkout_cta: string | null
           guarantee_line: string | null
           id: boolean
@@ -264,6 +316,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          access_modes_enabled?: boolean
           checkout_cta?: string | null
           guarantee_line?: string | null
           id?: boolean
@@ -274,6 +327,7 @@ export type Database = {
           updated_by?: string | null
         }
         Update: {
+          access_modes_enabled?: boolean
           checkout_cta?: string | null
           guarantee_line?: string | null
           id?: boolean
@@ -287,6 +341,7 @@ export type Database = {
       }
       hub_iq_apps: {
         Row: {
+          access_mode: string
           created_at: string
           description: string | null
           key: string
@@ -307,6 +362,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          access_mode?: string
           created_at?: string
           description?: string | null
           key: string
@@ -326,6 +382,7 @@ export type Database = {
           updated_by?: string | null
         }
         Update: {
+          access_mode?: string
           created_at?: string
           description?: string | null
           key?: string

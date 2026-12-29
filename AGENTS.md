@@ -63,3 +63,4 @@ Report, reset and e2e rules: see `src/lib/hub/AGENTS.md`.
 - Return addresses: only `src/lib/return-url.ts`, no suffix matching.
 - Sign-in routing: `nextStep` (auth-checkout.ts); plan aliases: plan-aliases.ts.
 - HubSpot site tracking: only src/components/HubSpotTracking.tsx (prod hosts, not /admin).
+- Access modes (free_score / card_trial / paid_only) and what covers a submission are decided only in client-safe `src/lib/access-mode.ts` (`decideAccess`, used by both submit and check-subscription); records live in `src/lib/hub/access.server.ts`. Restated in manifest `access` + `contracts.access_rule` — change together.

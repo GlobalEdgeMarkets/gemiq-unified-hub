@@ -55,6 +55,9 @@ export interface SubmissionPayload {
   /** Unique id per finished attempt (1.11.0). A repeat submit with the same id returns the original result and is not counted again. */
   attempt_id?: string;
 }
+/** How a person gets into an assessment (manifest `access`, added in 1.15.0). */
+export type HubAccessMode = "free_score" | "card_trial" | "paid_only";
+
 export interface CheckStatus {
   authenticated: boolean;
   active: boolean;
@@ -66,6 +69,17 @@ export interface CheckStatus {
   credits_available?: number;
   /** True when the user can run one more assessment right now (sub, trial, or credit). */
   entitled?: boolean;
+  /** 1.15.0: the account's one free assessment is still unused. */
+  free_available?: boolean;
+  /** 1.15.0: the account confirmed its email with the Hub (needed for a free start). */
+  email_confirmed?: boolean;
+  /** 1.15.0, only when `check({ assessment })` is used: this assessment's access mode. */
+  access_mode?: HubAccessMode;
+  /** 1.15.0: start the assessment only when true; otherwise send the person to `next_url`. */
+  can_start?: boolean;
+  start_blocked_reason?: "sign_in" | "confirm_email" | "free_used" | "trial_used" | "plan_limit" | "payment_required" | null;
+  /** 1.15.0: Hub page for a person who cannot start (already carries your `redirect`). */
+  next_url?: string | null;
   user?: HubUser;
   subscription: HubSubscription | null;
 
@@ -156,6 +170,16 @@ export interface HubManifest {
   tracks?: Record<HubTrack, { label: string; blurb: string }>;
   assessments: Array<{ key: AssessmentKey; name: string; url: string; track?: HubTrack }>;
   deep_links: Record<string, string>;
+  /**
+   * Access modes, added in 1.15.0. Missing, or `enabled: false` → treat every assessment as "card_trial".
+   * Rule: contracts.access_rule.
+   */
+  access?: {
+    enabled: boolean;
+    default_mode: HubAccessMode;
+    apps: Record<AssessmentKey, { mode: HubAccessMode }>;
+    free: { assessments_per_account: number; locked_view: string };
+  };
   /** Live control set in GEM Hub Central Admin, added in 1.7.0. */
   control?: {
     global: { notice: string | null; notice_level: HubNoticeLevel };
@@ -291,9 +315,17 @@ export function createHubClient(opts: HubClientOptions) {
       signOut: () => req("/api/public/auth/session", { method: "POST", body: JSON.stringify({ action: "signout" }) }),
     },
     subscription: {
-      /** Session + active subscription status. */
-      check: (): Promise<CheckStatus> =>
-        req("/api/public/billing/check-subscription", { method: "GET" }),
+      /**
+       * Session + active subscription status. Pass `assessment` (and your page as
+       * `redirect`) to also get `access_mode`, `can_start`, `start_blocked_reason` and `next_url`.
+       */
+      check: (opts?: { assessment?: string; redirect?: string }): Promise<CheckStatus> => {
+        const q = new URLSearchParams();
+        if (opts?.assessment) q.set("assessment", opts.assessment);
+        if (opts?.redirect) q.set("redirect", opts.redirect);
+        const qs = q.toString();
+        return req(`/api/public/billing/check-subscription${qs ? `?${qs}` : ""}`, { method: "GET" });
+      },
 
       /**
        * Poll `check()` until the subscription flips to active. Use on the
@@ -540,4 +572,17 @@ export function isTrialLimitError(e: unknown): e is Error & {
 } {
   const err = e as { status?: number; body?: { error?: string } } | null | undefined;
   return !!err && err.status === 402 && err.body?.error === "trial_limit_reached";
+}
+
+/**
+ * Type guard for the 1.15.0 refusals thrown by `results.submit`:
+ * 402 `free_limit_reached` / `payment_required` (send the person to `body.unlock_url`)
+ * and 403 `email_not_confirmed` (send them to `body.confirm_url`).
+ */
+export function isAccessRefusal(e: unknown): e is Error & {
+  status: 402 | 403;
+  body: { error: "free_limit_reached" | "payment_required" | "email_not_confirmed"; unlock_url?: string; confirm_url?: string; [k: string]: unknown };
+} {
+  const err = e as { status?: number; body?: { error?: string } } | null | undefined;
+  return !!err && ["free_limit_reached", "payment_required", "email_not_confirmed"].includes(err.body?.error ?? "");
 }

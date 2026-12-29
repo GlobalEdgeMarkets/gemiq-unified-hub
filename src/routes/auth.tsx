@@ -13,6 +13,7 @@ import { getFlowContext } from "@/lib/checkout-flow.functions";
 import { resolvePlan, DEFAULT_TRIAL_PLAN } from "@/lib/plan-aliases";
 import { startCheckout } from "@/lib/checkout-client";
 import { PRICING } from "@/lib/pricing";
+import { beginFreeStart } from "@/lib/free-access.functions";
 
 const searchSchema = z.object({
   // External links (IQ sites, WordPress) send plain `?trial=1`, which the router
@@ -25,6 +26,8 @@ const searchSchema = z.object({
   plan: z.preprocess((v) => (v == null ? v : String(v)), z.string().max(80).optional()).catch(undefined),
   /** "single" when arriving from the one-time $179 CTA. Starts payment checkout. */
   buy: z.enum(["single"]).optional().catch(undefined),
+  /** "1" when arriving from a free-score link: no card, Hub email check, then back to the assessment. */
+  free: z.preprocess((v) => (v == null ? v : String(v)), z.string().optional()).catch(undefined),
 });
 
 /** Canonical DISPLAY_ORDER, derived — never hand-listed. */
@@ -72,15 +75,36 @@ function AuthPage() {
   const checkSession = useServerFn(getSessionStatus);
 
   const [resuming, setResuming] = useState(false);
+  const beginFree = useServerFn(beginFreeStart);
+  /** Free start: the confirm email has been sent to this address. */
+  const [confirmSent, setConfirmSent] = useState<string | null>(null);
+  const isFree = search.free === "1";
 
   /** Where to go once a session exists — decided by nextStep (src/lib/auth-checkout.ts). */
-  async function continueSignedIn(_opts: { skipCheckoutIfActive: boolean }) {
+  async function continueSignedIn(_opts: { skipCheckoutIfActive: boolean; resend?: boolean }) {
     const intent = intentOf(search);
     let sub: { active?: boolean; trialing?: boolean } | null = null;
     if (intent !== "signin") {
       try { sub = await (await fetch("/api/public/billing/check-subscription", { credentials: "include" })).json(); } catch { /* treat as no plan */ }
     }
     const step = nextStep(intent, planStateOf(sub), !!safeReturn, flowOn);
+    if (step.kind === "confirm") {
+      const res = await beginFree({ data: { redirect: safeReturn ?? undefined, resend: _opts.resend } });
+      if (res.status === "sent" || res.status === "pending") {
+        setResuming(false);
+        if (confirmSent && res.status === "pending") setErr("Not confirmed yet. Open the link in the email we sent, then try again.");
+        setConfirmSent(res.email ?? email);
+        return;
+      }
+      if (res.status === "error") {
+        setResuming(false);
+        setErr("We couldn't send your confirmation email. Please try again in a moment.");
+        return;
+      }
+      if (res.status === "signed_out") { setResuming(false); return; }
+      window.location.href = safeReturn ?? "/dashboard";
+      return;
+    }
     if (step.kind === "picker") {
       window.location.href = `/unlock?${new URLSearchParams(safeReturn ? { redirect: safeReturn } : {})}`;
       return;
@@ -145,7 +169,7 @@ function AuthPage() {
         setErr(msg);
         return;
       }
-      const intent = search.buy === "single" ? "single" : search.trial === "1" ? "trial" : "none";
+      const intent = search.buy === "single" ? "single" : search.trial === "1" ? "trial" : isFree ? "free" : "none";
       const source = iq?.key ?? "hub";
       if (!body.user) {
         if (mode === "signup") track("signup_completed", { intent, source_iq: source, email_confirmation_pending: true });
@@ -236,11 +260,33 @@ function AuthPage() {
         </aside>
 
         {/* Auth form — replaced by a short notice while a signed-in visitor is sent on */}
-        {resuming ? (
+        {confirmSent ? (
+          <div data-gem-test="confirm-sent" className="w-full rounded-xl border border-gem-navy/10 bg-white p-7 shadow-sm">
+            <p className="font-display text-lg font-bold text-gem-navy">Check your email</p>
+            <p className="mt-2 text-sm text-gem-navy/70">
+              We sent a confirmation link to <strong className="text-gem-navy">{confirmSent}</strong>. Open it to
+              {iq ? ` start ${iq.name}` : " start your free assessment"}. No card is needed.
+            </p>
+            {err && <p className="mt-3 rounded-md border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-700">{err}</p>}
+            <div className="mt-5 flex flex-wrap gap-3">
+              <button type="button" disabled={busy} data-gem-test="confirm-continue"
+                onClick={async () => { setBusy(true); setErr(null); try { await continueSignedIn({ skipCheckoutIfActive: true }); } finally { setBusy(false); } }}
+                className="rounded-md bg-gem-mint px-4 py-2.5 text-sm font-semibold text-gem-navy disabled:opacity-60">
+                I've confirmed — continue
+              </button>
+              <button type="button" disabled={busy} data-gem-test="confirm-resend"
+                onClick={async () => { setBusy(true); setErr(null); try { await continueSignedIn({ skipCheckoutIfActive: true, resend: true }); } finally { setBusy(false); } }}
+                className="rounded-md border border-gem-navy/20 px-4 py-2.5 text-sm font-semibold text-gem-navy disabled:opacity-60">
+                Send a new link
+              </button>
+            </div>
+            <p className="mt-4 text-xs text-gem-navy/55">Nothing arrived? Check your spam folder first.</p>
+          </div>
+        ) : resuming ? (
           <div className="w-full rounded-xl border border-gem-navy/10 bg-white p-7 text-center shadow-sm">
             <p className="font-display text-lg font-bold text-gem-navy">You're already signed in</p>
             <p className="mt-2 text-sm text-gem-navy/70">
-              {safeReturn && iq ? `Taking you to ${iq.name}…` : search.buy || search.trial || search.plan ? "Taking you to checkout…" : "Taking you to your dashboard…"}
+              {safeReturn && iq ? `Taking you to ${iq.name}…` : isFree ? "Checking your email confirmation…" : search.buy || search.trial || search.plan ? "Taking you to checkout…" : "Taking you to your dashboard…"}
             </p>
           </div>
         ) : (
@@ -295,7 +341,13 @@ function AuthPage() {
             )}
           </div>
 
-          {iq && mode === "signup" && (
+          {isFree && mode === "signup" && (
+            <div data-gem-test="free-notice" className="rounded-md border border-gem-mint/40 bg-gem-mint/5 p-3.5 text-xs text-gem-navy/80">
+              <p className="font-semibold text-gem-navy">No card needed.</p>
+              <p className="mt-1 text-gem-navy/65">Confirm your email to see your score.</p>
+            </div>
+          )}
+          {iq && mode === "signup" && !isFree && (
             <div className="rounded-md border border-gem-mint/40 bg-gem-mint/5 p-3.5 text-xs text-gem-navy/80">
               <p className="font-semibold text-gem-navy">{iq.priceLine}</p>
               <p className="mt-1 text-gem-navy/65">

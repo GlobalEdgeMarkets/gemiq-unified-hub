@@ -12,8 +12,22 @@ describe("report lock", () => {
   it("locks signed-in results with no entitlement", () => {
     expect(isReportLocked(row("unpaid"), false)).toBe(true);
   });
-  it("keeps anonymous results unlocked as before", () => {
-    expect(isReportLocked(row("none"), false)).toBe(false);
+  it("locks free results until a paid plan is active", () => {
+    expect(isReportLocked(row("free"), false)).toBe(true);
+    expect(isReportLocked(row("free"), true)).toBe(false);
+  });
+  it("locks anonymous and unmarked results (no entitlement no longer means unlocked)", () => {
+    expect(isReportLocked(row("none"), false)).toBe(true);
+    expect(isReportLocked({ report_unlocked_override: null, metadata: {} }, false)).toBe(true);
+    expect(isReportLocked({ report_unlocked_override: null, metadata: null }, false)).toBe(true);
+  });
+  it("keeps plan and single-purchase results unlocked", () => {
+    expect(isReportLocked(row("subscription"), false)).toBe(false);
+    expect(isReportLocked(row("single_credit"), false)).toBe(false);
+  });
+  it("lets the admin override win both ways", () => {
+    expect(isReportLocked({ report_unlocked_override: true, metadata: { entitlement: "free" } }, false)).toBe(false);
+    expect(isReportLocked({ report_unlocked_override: false, metadata: { entitlement: "subscription" } }, true)).toBe(true);
   });
 });
 

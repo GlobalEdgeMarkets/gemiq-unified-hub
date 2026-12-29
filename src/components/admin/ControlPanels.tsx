@@ -5,17 +5,18 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { contentPrompt, onboardingPrompt, reportPrompt, syncPrompt } from "@/lib/iq-prompts";
+import { ACCESS_MODES, MODE_LABELS, isAccessMode, type AccessMode } from "@/lib/access-mode";
 
 type Level = "info" | "warning" | "critical";
 type App = {
   key: string; name: string; site_url: string; track: string; description: string | null;
   purge_url: string | null; status_url: string | null;
-  lifecycle: "onboarding" | "live" | "retired"; paused: boolean;
+  lifecycle: "onboarding" | "live" | "retired"; paused: boolean; access_mode?: string;
   notice: string | null; notice_level: Level;
   onboarding_checks: Record<string, { ok: boolean; at: string; detail?: string }>;
   last_status: Health | null; last_checked_at: string | null;
 };
-type Global = { notice: string | null; notice_level: Level; checkout_cta: string | null; guarantee_line: string | null; trial_line: string | null };
+type Global = { notice: string | null; notice_level: Level; checkout_cta: string | null; guarantee_line: string | null; trial_line: string | null; access_modes_enabled?: boolean };
 type Health = {
   key: string; light: "green" | "yellow" | "red"; reachable: boolean;
   manifest_version: string | null; problems: string[]; checked_at: string;
@@ -63,7 +64,7 @@ export function ControlPanels(props: {
   show?: "settings" | "onboarding";
 }) {
   const show = props.show ?? "settings";
-  const [data, setData] = useState<{ apps: App[]; global: Global | null; manifest_version: string; dimension_keys?: Record<string, DimensionKeyCheck | null> } | null>(null);
+  const [data, setData] = useState<{ apps: App[]; global: Global | null; manifest_version: string; dimension_keys?: Record<string, DimensionKeyCheck | null>; free_usage?: { total: number; last7: number } } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const reload = useCallback(async () => {
     try { setData((await props.listApps()) as never); setError(null); }
@@ -77,9 +78,77 @@ export function ControlPanels(props: {
   return (
     <>
       {show === "settings" && <HealthPanel data={data} checkHealth={props.checkHealth} reload={reload} />}
+      {show === "settings" && <AccessSettings data={data} updateGlobal={props.updateGlobal} updateApp={props.updateApp} reload={reload} />}
       {show === "settings" && <SharedSettings data={data} updateGlobal={props.updateGlobal} updateApp={props.updateApp} reload={reload} />}
       {show === "onboarding" && <Onboarding data={data} registerApp={props.registerApp} verify={props.verifyOnboarding} updateApp={props.updateApp} reload={reload} />}
     </>
+  );
+}
+
+/** How people get into each assessment. Rules: src/lib/access-mode.ts. */
+function AccessSettings({ data, updateGlobal, updateApp, reload }: {
+  data: { apps: App[]; global: Global | null; manifest_version: string; free_usage?: { total: number; last7: number } };
+  updateGlobal: Fn; updateApp: Fn; reload: () => Promise<void>;
+}) {
+  const on = data.global?.access_modes_enabled === true;
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+  const run = async (fn: () => Promise<unknown>, done: string) => {
+    setBusy(true); setMsg(null);
+    try { await fn(); await reload(); setMsg(done); }
+    catch (e) { setMsg(e instanceof Error ? e.message : String(e)); }
+    finally { setBusy(false); }
+  };
+  const apps = data.apps.filter((a) => a.lifecycle !== "retired");
+  return (
+    <Section title="Access: free score, card trial or paid only"
+      description="Choose how people get into each assessment. Changes reach the assessments within about 5 minutes and never change results that already exist. While the switch is off, every assessment works as a card trial, exactly as before.">
+      <div className="flex flex-wrap items-center gap-3">
+        <span data-gem-test="access-switch-state" className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${on ? "bg-primary/20 text-foreground" : "bg-muted text-muted-foreground"}`}>
+          Free score: {on ? "On" : "Off"}
+        </span>
+        <Button size="sm" variant={on ? "destructive" : "default"} disabled={busy} data-gem-test="access-switch"
+          onClick={() => {
+            if (!window.confirm(on
+              ? "Turn free score off? Every assessment goes back to the card trial at once."
+              : "Turn free score on? Each assessment then follows the mode chosen below.")) return;
+            void run(() => updateGlobal({ data: { access_modes_enabled: !on } }), on ? "Off: every assessment is a card trial." : "On: each assessment follows its mode.");
+          }}>{on ? "Turn off" : "Turn on"}</Button>
+        {data.free_usage && (
+          <span className="text-sm text-muted-foreground">
+            Free assessments used: {data.free_usage.total} in total, {data.free_usage.last7} in the last 7 days.
+          </span>
+        )}
+      </div>
+      <div className="mt-4 grid gap-2">
+        {apps.map((a) => {
+          const mode: AccessMode = isAccessMode(a.access_mode) ? a.access_mode : "card_trial";
+          const reported = a.last_status?.manifest_version ?? null;
+          const behind = mode !== "card_trial" && reported !== data.manifest_version;
+          return (
+            <div key={a.key} className="flex flex-wrap items-center gap-3 rounded-lg border border-border/50 p-3">
+              <span className="w-32 font-medium text-foreground">{a.name}</span>
+              <select aria-label={`Access mode for ${a.name}`} data-gem-test={`access-mode-${a.key}`} value={mode} disabled={busy}
+                onChange={(e) => {
+                  const next = e.target.value;
+                  if (!isAccessMode(next) || next === mode) return;
+                  void run(() => updateApp({ data: { key: a.key, patch: { access_mode: next } } }), `${a.name}: ${MODE_LABELS[next]}.`);
+                }}
+                className="h-9 rounded-md border border-input bg-background px-2 text-sm text-foreground">
+                {ACCESS_MODES.map((m) => <option key={m} value={m}>{MODE_LABELS[m]}</option>)}
+              </select>
+              {!on && mode !== "card_trial" && <span className="text-xs text-muted-foreground">Not in effect while the switch is off.</span>}
+              {behind && (
+                <span className="text-xs text-destructive">
+                  This app has not reported settings {data.manifest_version} yet{reported ? ` (it uses ${reported})` : ""}. Update the app first, or it will not follow this mode.
+                </span>
+              )}
+            </div>
+          );
+        })}
+      </div>
+      {msg && <p className="mt-3 text-sm text-muted-foreground">{msg}</p>}
+    </Section>
   );
 }
 

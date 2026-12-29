@@ -109,6 +109,8 @@ export async function resetFinish(by: string) {
   if (s.error) throw new Error(`Could not delete results: ${s.error.message}`);
   const t = await db().from("subscriptions").update({ trial_assessments_used: 0 }).gt("trial_assessments_used", 0);
   if (t.error) out.push(`trial reset: ${t.error.message}`);
+  const freeErr = await (await import("@/lib/hub/access.server")).restoreAllFree();
+  if (freeErr) out.push(`free assessment reset: ${freeErr}`);
   console.log(`[reset-reports] ${s.count ?? 0} results erased by ${by}`);
   return { results_deleted: s.count ?? 0, warnings: out };
 }

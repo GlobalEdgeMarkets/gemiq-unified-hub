@@ -1,3 +1,4 @@
+import { hubspotEntitlement } from "@/lib/access-mode";
 import { normalizeTier, tierFromScore } from "./tiers";
 import type { AssessmentSpec, SubmissionForMapping, HubSpotPropertyValues, PropertyDef } from "./types";
 import { tariffiq } from "./tariffiq";
@@ -98,7 +99,8 @@ export function buildContactProperties(args: {
       ? `https://gemiq.globaledgemarkets.com/report/${args.workflow.submission_id}`
       : args.workflow.report_url;
     props.gem_report_locked = args.workflow.report_locked;
-    props.gem_entitlement = args.workflow.entitlement;
+    // HubSpot's dropdown has no option for newer values (free, unpaid) yet — see access-mode.ts.
+    props.gem_entitlement = hubspotEntitlement(args.workflow.entitlement);
   }
 
   if (args.contact?.first_name) props.firstname = args.contact.first_name;

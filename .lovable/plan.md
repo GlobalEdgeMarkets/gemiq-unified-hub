@@ -9,13 +9,12 @@ Nothing is changed yet. The build touches the protected Hub contract files; appr
 | Sign-up | Email + password, signed in at once. Email confirmation is off (all 13 confirmed accounts were confirmed the second they were created) | `routes/auth.tsx`, `api/public/auth/session.ts` |
 | Trial checkout | A `trial=1` link opens card checkout with 7 days | `lib/auth-checkout.ts` (`nextStep`), `billing/create-checkout.ts` |
 | Plan check for apps | `authenticated, active, trialing, trial_exhausted, credits_available, entitled, plan_tier, subscription, user` | `billing/check-subscription.ts` |
-| Accept / refuse | Refused only for trial used (402 `trial_limit_reached`) and Growth limit (402 `plan_limit_reached`). A signed-in person with no plan is accepted and marked `unpaid`. Signed-out is accepted as `none` | `submissions/submit.ts` |
-| Entitlement | Stored on the result as `subscription`, `trial`, `single_credit`, `unpaid` or `none` | same |
+| Accept / refuse | Refused only for trial used (402 `trial_limit_reached`) and Growth limit (402 `plan_limit_reached`). A signed-in person with no plan is accepted as `unpaid`; signed-out as `none` (the entitlement stored on the result; others: `subscription`, `trial`, `single_credit`) | `submissions/submit.ts` |
 | Lock rule | Admin override wins; otherwise locked only when no paid plan and entitlement is `trial` or `unpaid`. `none` or missing counts as unlocked | `lib/report-settings.ts` |
 | Status | Returns `report_locked` and `entitlement` for a result id | `submissions/status.ts` |
 | Unlock page | Plans only; no-plan visitors already see "Continue to checkout", no trial | `routes/unlock.tsx` |
 | Dashboard card | Locked results still show strongest, biggest gap and every dimension bar with scores | `lib/dashboard.server.ts`, `routes/dashboard.tsx` |
-| Hub report page | Locked view follows Admin → Reports "trial access" and shows a benchmark teaser | `lib/hub/report-control.server.ts` |
+| Hub report page | Locked view follows Admin → Reports "trial access", plus a benchmark teaser | `lib/hub/report-control.server.ts` |
 | Published contract | `deep_links`, `pricing` (incl. `pricing.trial`, `pricing.copy`) at version 1.14.1 | `lib/hub/manifest.json`, `api/public/manifest.ts` |
 
 ## B. Proposed design
@@ -46,16 +45,16 @@ Manifest version 1.15.0. If the Hub cannot read the setting, every mode falls ba
 
 **Hub wording, driven by mode through one helper (`lib/access-mode.ts`).**
 
-| Place | Today | free_score | card_trial | paid_only |
-|---|---|---|---|---|
-| Home hero button (`index.tsx:460`) | Start 7-day trial | Get your free score | unchanged | See plans |
-| Home pricing note, plan buttons (`index.tsx:834, 884, 921`) | Card required… / Start 7-day trial | per decision 3 | | |
-| Assessment pages (`IQLanding.tsx:56, 102, 256, 268`) | Start free trial; 7-day trial · 1 assessment scored | Get your free score; No card needed | unchanged | See plans |
-| Guide button (`docs_.market-entry…:239`) | Start free trial | Get your free score | | |
-| Sign-up notice (`auth.tsx:300`, `hub/iq-context.ts`) | prices — 7-day trial; "taken to secure checkout" | No card needed… | unchanged | prices |
-| Dashboard card (`dashboard.tsx:126`) | Trial result — … | Free result — choose a plan to unlock | unchanged | n/a |
-| Refusal text (`submit.ts:187`), sign-up email (`email-templates/signup.tsx:50`) | 7-day trial | mode wording | unchanged | |
-| `llms.txt` 9, 10, 40; `PLAYBOOK.md` 152; `docs.tsx`; `iq-prompts.ts`; `pricing.copy.checkout_cta` / `trial_line` | trial | per mode | | |
+| Place | Today | New |
+|---|---|---|
+| Home hero button (`index.tsx:460`) | Start 7-day trial | free: Get your free score; paid: See plans |
+| Home pricing note, plan buttons (`index.tsx:834, 884, 921`) | Card required… / Start 7-day trial | per decision 3 |
+| Assessment pages (`IQLanding.tsx:56, 102, 256, 268`), guide button (`docs_.market-entry…:239`) | Start free trial; 7-day trial · 1 assessment scored | free: Get your free score, No card needed; paid: See plans |
+| Sign-up notice (`auth.tsx:300`, `hub/iq-context.ts`) | prices — 7-day trial; "taken to secure checkout" | free: No card needed… |
+| Dashboard card (`dashboard.tsx:126`) | Trial result — … | free: Free result — choose a plan to unlock |
+| Refusal text (`submit.ts:187`), sign-up email (`email-templates/signup.tsx:50`), `llms.txt` 9, 10, 40, `PLAYBOOK.md` 152, `docs.tsx`, `iq-prompts.ts`, `pricing.copy` | 7-day trial | wording per mode |
+
+`card_trial` wording stays as today everywhere.
 
 Stored Messaging and Admin global wording contain no trial wording.
 
@@ -70,7 +69,6 @@ Stored Messaging and Admin global wording contain no trial wording.
 5. On 402 `free_limit_reached` or `payment_required`, go to the `unlock_url` in the reply. On 403 `email_not_confirmed`, show "confirm your email".
 6. A locked view may show score, tier and the three lowest dimensions by name and tier. Nothing else.
 7. Locked or not always comes from the status endpoint, never from your own logic.
-8. Never write to HubSpot.
 
 No flag day: every app starts in `card_trial`; the owner switches each one to `free_score` in Admin only after that app is updated. TariffIQ stays `card_trial` and needs no change.
 
@@ -108,9 +106,8 @@ Off switch: Admin "Free score: on/off". Off (the default after build) makes ever
 ## H. Risks, abuse and build order
 
 - Repeat sign-ups with new emails: email check required; `name+tag@` variants count as one; disposable domains are not blocked at launch; Admin shows free starts per day.
-- Signed-out submits used to dodge the limit: closed by the new lock rule.
+- Signed-out submits and shared links: locked results show only score, tier and three gap names.
 - Tampered app: the Hub decides at submit and status, so an app cannot unlock itself.
-- Shared links: a locked link shows only score, tier and three gap names.
 - Mixed modes on the home page: the hero button follows the majority mode.
 
 **Approval 1 (engine, invisible while off):** database, Admin mode setting and switch, manifest 1.15.0, plan check, submit, lock rule, `start_free` and email check, restore on delete/reset, toolkit and app prompts, tests.

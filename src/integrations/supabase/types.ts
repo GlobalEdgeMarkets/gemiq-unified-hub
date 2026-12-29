@@ -29,6 +29,7 @@ export type Database = {
           stripe_session_id: string | null
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           amount_total?: number | null
           consumed_assessment_key?: string | null
@@ -64,6 +65,7 @@ export type Database = {
           created_at: string
           email: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email: string
@@ -77,22 +79,23 @@ export type Database = {
       hub_composite_settings: {
         Row: {
           id: boolean
-          methodology: Json
-          settings: Json
+          methodology: NonNullable<Json>
+          settings: NonNullable<Json>
           updated_at: string
           updated_by: string | null
         }
+        ComputedFields: never
         Insert: {
           id?: boolean
-          methodology?: Json
-          settings?: Json
+          methodology?: NonNullable<Json>
+          settings?: NonNullable<Json>
           updated_at?: string
           updated_by?: string | null
         }
         Update: {
           id?: boolean
-          methodology?: Json
-          settings?: Json
+          methodology?: NonNullable<Json>
+          settings?: NonNullable<Json>
           updated_at?: string
           updated_by?: string | null
         }
@@ -101,7 +104,7 @@ export type Database = {
       hub_e2e_runs: {
         Row: {
           assessment_key: string
-          checks: Json
+          checks: NonNullable<Json>
           cleaned_at: string | null
           email: string
           finished_at: string | null
@@ -112,9 +115,10 @@ export type Database = {
           submission_id: string | null
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           assessment_key: string
-          checks?: Json
+          checks?: NonNullable<Json>
           cleaned_at?: string | null
           email: string
           finished_at?: string | null
@@ -127,7 +131,7 @@ export type Database = {
         }
         Update: {
           assessment_key?: string
-          checks?: Json
+          checks?: NonNullable<Json>
           cleaned_at?: string | null
           email?: string
           finished_at?: string | null
@@ -150,8 +154,9 @@ export type Database = {
           last_cleanup_at: string | null
           updated_at: string
           updated_by: string | null
-          workflows: Json
+          workflows: NonNullable<Json>
         }
+        ComputedFields: never
         Insert: {
           assessments?: string[]
           base_email?: string
@@ -161,7 +166,7 @@ export type Database = {
           last_cleanup_at?: string | null
           updated_at?: string
           updated_by?: string | null
-          workflows?: Json
+          workflows?: NonNullable<Json>
         }
         Update: {
           assessments?: string[]
@@ -172,7 +177,7 @@ export type Database = {
           last_cleanup_at?: string | null
           updated_at?: string
           updated_by?: string | null
-          workflows?: Json
+          workflows?: NonNullable<Json>
         }
         Relationships: []
       }
@@ -189,6 +194,7 @@ export type Database = {
           step: string
           submission_id: string
         }
+        ComputedFields: never
         Insert: {
           assessment_key: string
           created_at?: string
@@ -225,19 +231,20 @@ export type Database = {
       }
       hub_followup_rules: {
         Row: {
-          rules: Json
+          rules: NonNullable<Json>
           scope: string
           updated_at: string
           updated_by: string | null
         }
+        ComputedFields: never
         Insert: {
-          rules?: Json
+          rules?: NonNullable<Json>
           scope: string
           updated_at?: string
           updated_by?: string | null
         }
         Update: {
-          rules?: Json
+          rules?: NonNullable<Json>
           scope?: string
           updated_at?: string
           updated_by?: string | null
@@ -255,6 +262,7 @@ export type Database = {
           updated_at: string
           updated_by: string | null
         }
+        ComputedFields: never
         Insert: {
           checkout_cta?: string | null
           guarantee_line?: string | null
@@ -288,7 +296,7 @@ export type Database = {
           name: string
           notice: string | null
           notice_level: string
-          onboarding_checks: Json
+          onboarding_checks: NonNullable<Json>
           paused: boolean
           purge_url: string | null
           site_url: string
@@ -297,6 +305,7 @@ export type Database = {
           updated_at: string
           updated_by: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           description?: string | null
@@ -307,7 +316,7 @@ export type Database = {
           name: string
           notice?: string | null
           notice_level?: string
-          onboarding_checks?: Json
+          onboarding_checks?: NonNullable<Json>
           paused?: boolean
           purge_url?: string | null
           site_url: string
@@ -326,7 +335,7 @@ export type Database = {
           name?: string
           notice?: string | null
           notice_level?: string
-          onboarding_checks?: Json
+          onboarding_checks?: NonNullable<Json>
           paused?: boolean
           purge_url?: string | null
           site_url?: string
@@ -340,7 +349,7 @@ export type Database = {
       hub_iq_content: {
         Row: {
           assessment_key: string
-          body: Json
+          body: NonNullable<Json>
           created_at: string
           created_by: string | null
           id: string
@@ -349,9 +358,10 @@ export type Database = {
           status: string
           version: number
         }
+        ComputedFields: never
         Insert: {
           assessment_key: string
-          body: Json
+          body: NonNullable<Json>
           created_at?: string
           created_by?: string | null
           id?: string
@@ -362,7 +372,7 @@ export type Database = {
         }
         Update: {
           assessment_key?: string
-          body?: Json
+          body?: NonNullable<Json>
           created_at?: string
           created_by?: string | null
           id?: string
@@ -377,21 +387,22 @@ export type Database = {
         Row: {
           id: boolean
           last_hook_results: Json | null
-          publish_hooks: Json
+          publish_hooks: NonNullable<Json>
           updated_at: string
           updated_by: string | null
         }
+        ComputedFields: never
         Insert: {
           id?: boolean
           last_hook_results?: Json | null
-          publish_hooks?: Json
+          publish_hooks?: NonNullable<Json>
           updated_at?: string
           updated_by?: string | null
         }
         Update: {
           id?: boolean
           last_hook_results?: Json | null
-          publish_hooks?: Json
+          publish_hooks?: NonNullable<Json>
           updated_at?: string
           updated_by?: string | null
         }
@@ -399,7 +410,7 @@ export type Database = {
       }
       hub_messaging_versions: {
         Row: {
-          body: Json
+          body: NonNullable<Json>
           created_at: string
           created_by: string | null
           id: string
@@ -408,8 +419,9 @@ export type Database = {
           status: string
           version: number
         }
+        ComputedFields: never
         Insert: {
-          body: Json
+          body: NonNullable<Json>
           created_at?: string
           created_by?: string | null
           id?: string
@@ -419,7 +431,7 @@ export type Database = {
           version: number
         }
         Update: {
-          body?: Json
+          body?: NonNullable<Json>
           created_at?: string
           created_by?: string | null
           id?: string
@@ -433,19 +445,20 @@ export type Database = {
       hub_report_settings: {
         Row: {
           scope: string
-          settings: Json
+          settings: NonNullable<Json>
           updated_at: string
           updated_by: string | null
         }
+        ComputedFields: never
         Insert: {
           scope: string
-          settings?: Json
+          settings?: NonNullable<Json>
           updated_at?: string
           updated_by?: string | null
         }
         Update: {
           scope?: string
-          settings?: Json
+          settings?: NonNullable<Json>
           updated_at?: string
           updated_by?: string | null
         }
@@ -466,6 +479,7 @@ export type Database = {
           title: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           company?: string | null
           created_at?: string
@@ -505,11 +519,12 @@ export type Database = {
           last_error: string | null
           max_attempts: number
           next_attempt_at: string
-          payload: Json
+          payload: NonNullable<Json>
           status: string
           submission_id: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           attempts?: number
           created_at?: string
@@ -518,7 +533,7 @@ export type Database = {
           last_error?: string | null
           max_attempts?: number
           next_attempt_at?: string
-          payload: Json
+          payload: NonNullable<Json>
           status?: string
           submission_id?: string | null
           updated_at?: string
@@ -531,7 +546,7 @@ export type Database = {
           last_error?: string | null
           max_attempts?: number
           next_attempt_at?: string
-          payload?: Json
+          payload?: NonNullable<Json>
           status?: string
           submission_id?: string | null
           updated_at?: string
@@ -548,13 +563,13 @@ export type Database = {
       }
       submissions: {
         Row: {
-          admin_actions: Json
+          admin_actions: NonNullable<Json>
           answers: Json | null
           assessment_key: string
           attempt_id: string | null
           content_version: number | null
           created_at: string
-          dimensions: Json
+          dimensions: NonNullable<Json>
           email: string
           hubspot_contact_id: string | null
           hubspot_sync_error: string | null
@@ -572,14 +587,15 @@ export type Database = {
           updated_at: string
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
-          admin_actions?: Json
+          admin_actions?: NonNullable<Json>
           answers?: Json | null
           assessment_key: string
           attempt_id?: string | null
           content_version?: number | null
           created_at?: string
-          dimensions?: Json
+          dimensions?: NonNullable<Json>
           email: string
           hubspot_contact_id?: string | null
           hubspot_sync_error?: string | null
@@ -598,13 +614,13 @@ export type Database = {
           user_id?: string | null
         }
         Update: {
-          admin_actions?: Json
+          admin_actions?: NonNullable<Json>
           answers?: Json | null
           assessment_key?: string
           attempt_id?: string | null
           content_version?: number | null
           created_at?: string
-          dimensions?: Json
+          dimensions?: NonNullable<Json>
           email?: string
           hubspot_contact_id?: string | null
           hubspot_sync_error?: string | null
@@ -642,6 +658,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           cancel_at_period_end?: boolean | null
           created_at?: string

@@ -17,6 +17,7 @@ import {
 } from "@/lib/report-settings";
 
 import { reportShape, type GapLine } from "@/lib/result-view";
+import { exactEmailPattern, exactEmailRows } from "@/lib/email-match";
 
 const HUB = "https://gemiq.globaledgemarkets.com";
 
@@ -610,12 +611,13 @@ export async function loadCombinedReport(): Promise<CombinedReportView | null> {
   // Latest stored content per assessment for the roadmap roll-up.
   const { data } = await db()
     .from("submissions")
-    .select("id,assessment_key,report_content,submitted_at")
-    .ilike("email", dash.user.email)
+    .select("id,assessment_key,report_content,submitted_at,email")
+    .ilike("email", exactEmailPattern(dash.user.email))
     .eq("report_hidden", false)
     .order("submitted_at", { ascending: false });
   const latest = new Map<string, { id: string; report_content: ReportContent | null }>();
-  for (const r of (data ?? []) as { id: string; assessment_key: string; report_content: ReportContent | null }[]) {
+  // Only this person's own results: the address is matched exactly, never as a pattern.
+  for (const r of exactEmailRows(data as { id: string; email: string | null; assessment_key: string; report_content: ReportContent | null }[] | null, dash.user.email)) {
     if (!latest.has(r.assessment_key)) latest.set(r.assessment_key, r);
   }
   const rank = { high: 0, medium: 1, low: 2 } as const;

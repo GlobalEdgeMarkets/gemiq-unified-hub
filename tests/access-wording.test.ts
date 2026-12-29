@@ -91,6 +91,7 @@ describe("wording when free score is on", () => {
     const p = planWording(false);
     expect(p.cta).toBe("Choose plan");
     expect(p.trial).toBe(false);
+    expect(p.note).toBe("You're charged at checkout. 14-day money-back guarantee.");
     expect(`${p.cta} ${p.note}`).not.toMatch(/7-day|free|card required/i);
   });
   it("home hero follows the majority; a card-trial assessment keeps its trial wording", () => {

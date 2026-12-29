@@ -4,6 +4,7 @@ import { customerReportUrlFor } from "@/lib/hub/report-control.server";
 import { createHubServiceClient } from "@/lib/hub/supabase-server";
 import { REGISTRY_BY_KEY, LIVE_REGISTRY } from "@/lib/hub/assessments";
 import { isReportLocked } from "@/lib/report-settings";
+import { exactEmailPattern } from "@/lib/email-match";
 import { UNLOCKED_ENTITLEMENTS, hubspotEntitlement } from "@/lib/access-mode";
 import { buildTestDimensions, registryKeys } from "@/lib/hub/dimensions";
 import type { E2eCheck, E2eRun, E2eSettings, E2eStatus } from "@/lib/e2e";
@@ -137,7 +138,7 @@ export async function checkRun(runId: string): Promise<E2eRun> {
 
   const { data: sub } = await svc.from("submissions")
     .select("id,score,tier,content_version,metadata,report_unlocked_override,submitted_at,hubspot_contact_id,hubspot_sync_error,score_check")
-    .ilike("email", r.email).order("submitted_at", { ascending: false }).limit(1).maybeSingle();
+    .ilike("email", exactEmailPattern(r.email)).order("submitted_at", { ascending: false }).limit(1).maybeSingle();
 
   if (!sub) {
     add("hub_result", "Hub saved the result", late("No result has reached the Hub yet"));

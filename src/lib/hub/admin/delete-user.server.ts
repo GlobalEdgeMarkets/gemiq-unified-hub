@@ -1,6 +1,7 @@
 // Full user deletion: IQ purge endpoints → HubSpot contact → Stripe customer → Hub records → auth account.
 // Each step is reported separately; one failing step never hides the others.
 import { createHubServiceClient } from "@/lib/hub/supabase-server";
+import { deleteByIds, idsByEmail } from "./email-rows.server";
 
 /** Fallback only: the live list comes from the app registry (Admin → Assessments). */
 const IQ_PURGE_ENDPOINTS: { key: string; url: string }[] = [
@@ -77,8 +78,8 @@ export async function runDeleteUser(rawEmail: string) {
 
   // 3. Hub records (needed below to find Stripe customer ids too)
   const db = createHubServiceClient();
-  const { data: profiles } = await db.from("profiles").select("id").ilike("email", email);
-  const ids = (profiles ?? []).map((p) => p.id);
+  // Exact address only: "_" and "%" in an address must never match someone else's rows.
+  const ids = await idsByEmail(db, "profiles", email);
 
   // 4. Stripe — delete every customer for this email (Stripe cancels their
   // subscriptions immediately). Payment history stays in Stripe's records.
@@ -106,11 +107,11 @@ export async function runDeleteUser(rawEmail: string) {
     if (error) console.error(`[delete-user] ${step}`, error);
     steps.push({ step, ok: !error, detail: error ? "database error" : undefined });
   };
-  const { data: subRows } = await db.from("submissions").select("id").ilike("email", email);
-  const subIds = (subRows ?? []).map((s) => s.id);
+  const subIds = await idsByEmail(db, "submissions", email);
+  const creditIds = await idsByEmail(db, "assessment_credits", email);
   if (subIds.length) await run("retry queue", () => db.from("retry_queue").delete().in("submission_id", subIds));
-  await run("submissions", () => db.from("submissions").delete().ilike("email", email));
-  await run("credits", () => db.from("assessment_credits").delete().ilike("email", email));
+  await run("submissions", () => deleteByIds(db, "submissions", subIds));
+  await run("credits", () => deleteByIds(db, "assessment_credits", creditIds));
   {
     const err = await (await import("@/lib/hub/access.server")).deleteFreeRecords(email, ids);
     steps.push({ step: "free assessment record", ok: !err, detail: err ? "database error" : undefined });

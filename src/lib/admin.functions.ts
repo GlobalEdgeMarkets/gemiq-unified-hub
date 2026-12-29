@@ -533,10 +533,11 @@ export const adminPersonLookup = createServerFn({ method: "POST" })
     const email = data.email.trim().toLowerCase();
     const { createHubServiceClient } = await import("@/lib/hub/supabase-server");
     const { listReports } = await import("@/lib/hub/report-control.server");
+    const { exactEmailPattern } = await import("@/lib/email-match");
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const db: any = createHubServiceClient();
     const { data: prof } = await db.from("profiles")
-      .select("id,email,full_name,company,title,created_at").ilike("email", email).maybeSingle();
+      .select("id,email,full_name,company,title,created_at").ilike("email", exactEmailPattern(email)).maybeSingle();
     const { data: subs } = prof
       ? await db.from("subscriptions").select("status,lookup_key,trial_ends_at,trial_assessments_used,trial_assessment_limit,current_period_end,cancel_at_period_end,updated_at")
           .eq("user_id", prof.id).order("updated_at", { ascending: false }).limit(5)

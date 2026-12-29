@@ -2,7 +2,7 @@
 // card_trial wording is the wording from before access modes existed: with the master switch off,
 // every page, email and message reads exactly as it did. Rules: src/lib/access-mode.ts.
 import { DEFAULT_MODE, type AccessMode, type RefusalCode } from "@/lib/access-mode";
-import { TRIAL_DAYS, TRIAL_LABEL } from "@/lib/pricing";
+import { GUARANTEE_LABEL, TRIAL_DAYS, TRIAL_LABEL } from "@/lib/pricing";
 
 /** Live setting as the pages see it (already resolved: off → every assessment card_trial). */
 export type AccessView = { enabled: boolean; modes: Record<string, AccessMode> };
@@ -90,7 +90,8 @@ export function startSearch(mode: AccessMode, redirect?: string): { mode: "signu
 
 /** Home pricing plan buttons (Growth, Complete). */
 export function planWording(offerTrial: boolean): { cta: string; note: string; trial: boolean } {
-  if (!offerTrial) return { cta: "Choose plan", note: "No trial: you're charged at checkout.", trial: false };
+  // The guarantee comes from manifest pricing (also shown in the home banner, hero and pricing section).
+  if (!offerTrial) return { cta: "Choose plan", note: `You're charged at checkout.${GUARANTEE_LABEL ? ` ${GUARANTEE_LABEL}.` : ""}`, trial: false };
   return {
     cta: `Start ${TRIAL_LABEL}`,
     note: `Card required.${TRIAL_DAYS ? ` Cancel before day ${TRIAL_DAYS} and you're not charged.` : ""} The trial assessment shows your score and tier; the full report unlocks when your plan starts.`,

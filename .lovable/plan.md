@@ -1,10 +1,10 @@
 # Free score: per-assessment access modes
 
-## A. How it works today (checked in code and data)
+## A. How it works today
 
 | Step | Today | File |
 |---|---|---|
-| Sign-up | Email + password, signed in at once. Confirmation is off (all 13 confirmed accounts were confirmed the second they were created) | `routes/auth.tsx`, `api/public/auth/session.ts` |
+| Sign-up | Email + password, signed in at once; email confirmation is off (accounts are confirmed the second they are created) | `routes/auth.tsx`, `api/public/auth/session.ts` |
 | Trial checkout | A `trial=1` link opens 7-day card checkout | `lib/auth-checkout.ts`, `billing/create-checkout.ts` |
 | Plan check for apps | `active, trialing, trial_exhausted, credits_available, entitled, plan_tier, subscription` | `billing/check-subscription.ts` |
 | Accept / refuse | Refused only for trial used (402 `trial_limit_reached`) and Growth limit (402 `plan_limit_reached`). A signed-in person with no plan is accepted as `unpaid`; signed-out as `none` (entitlement, stored on the result) | `submissions/submit.ts` |
@@ -29,15 +29,15 @@ deep_links.start_free                …/auth?mode=signup&free=1&redirect={retur
 ```
 Manifest version 1.15.0. If the setting cannot be read, every mode falls back to `card_trial`.
 
-**Free allowance.** One server-only record per account: when the email was checked and when the free assessment was used (which result, which assessment). It is claimed before the result is saved, so two simultaneous submits cannot both win. Restored by Admin "Delete user" (record goes with the account) and "Reset all reports" (cleared, like trial counters today).
+**Free allowance.** One server-only record per account: when the email was checked and when the free assessment was used. It is claimed before the result is saved, so two simultaneous submits cannot both win. Restored by Admin "Delete user" (record goes with the account) and "Reset all reports" (cleared, like trial counters today).
 
 **Entitlement and lock rule.** New value `free`. New rule: override wins; otherwise a result is unlocked only if a paid plan is active or its entitlement is `subscription` or `single_credit`. That locks `free`, `trial`, `unpaid`, `none` and missing. Rows affected: 6 results marked `none`, all Admin quick tests with no account; no customer result changes.
 
 **Sign-up with no card.** `start_free` opens the same form, with the card notice replaced by "No card needed. Confirm your email to see your score." The Hub then emails a confirm link that returns the person to the assessment. Confirmation for all sign-ups would change TariffIQ and break sign-up in apps not yet updated, so the check is Hub-run and for free starts only (decision 1).
 
-**Plan check.** Same endpoint, existing fields kept. New fields always: `free_available`, `email_confirmed`. With `?assessment=<key>` also: `access_mode`, `can_start`, `start_blocked_reason` (`sign_in`, `confirm_email`, `free_used`, `trial_used`, `plan_limit`, `payment_required` or null) and `next_url` (the Hub page to send them to).
+**Plan check.** Same endpoint, existing fields kept. New fields always: `free_available`, `email_confirmed`. With `?assessment=<key>` also: `access_mode`, `can_start`, `start_blocked_reason` (`sign_in`, `confirm_email`, `free_used`, `trial_used`, `plan_limit`, `payment_required` or null) and `next_url` (where to send them).
 
-**Submit.** Order: paid plan → unused trial slot → single credit → free → refuse. In `free_score` mode a signed-in, email-checked person with nothing else is saved as `free`. Refusals, all HTTP 402 with `unlock_url`: `free_limit_reached`, `email_not_confirmed` (403), `payment_required` (`paid_only`). In `card_trial` mode submit behaves exactly as today, including `unpaid`.
+**Submit.** Order: paid plan → unused trial slot → single credit → free → refuse. In `free_score` mode a signed-in, email-checked person with nothing else is saved as `free`. Refusals: 402 `free_limit_reached` and 402 `payment_required` (`paid_only`), both with `unlock_url`; 403 `email_not_confirmed`. In `card_trial` mode submit behaves exactly as today, including `unpaid`.
 
 **Top three gaps.** Yes, the same on both: the Hub takes the three lowest stored dimension scores and shows name + tier, no numbers. For every locked result (free and trial) the dashboard card and Hub report page show score, tier and those three lines only: no bars, no strongest line, no benchmark teaser, and locked results leave the combined strengths/gaps bars. The data is withheld on the server, not just hidden. UXIQ sends no dimensions, so it shows score and tier.
 
@@ -52,7 +52,7 @@ Manifest version 1.15.0. If the setting cannot be read, every mode falls back to
 | Dashboard card (`dashboard.tsx:126`) | Trial result — … | free: Free result — choose a plan to unlock |
 | Refusal text (`submit.ts:187`), sign-up email (`email-templates/signup.tsx:50`), `llms.txt` 9, 10, 40, `PLAYBOOK.md` 152, `docs.tsx`, `iq-prompts.ts`, `pricing.copy` | 7-day trial | wording per mode |
 
-`card_trial` wording stays as today everywhere.
+`card_trial` wording stays as today.
 
 Stored Messaging and Admin global wording contain no trial wording.
 
@@ -97,19 +97,20 @@ Nothing is dropped, renamed or retyped and existing rows get safe defaults, so t
 
 ## G. Tests and off switch
 
-Tests: lock rule per entitlement; mode fallback; one free per account under simultaneous submits; trial slot and credit used before free; each refusal; `card_trial` unchanged; restore on delete and reset; top three gaps; no dimension data for locked results; wording per mode.
+Tests: lock rule per entitlement; mode fallback; one free per account under simultaneous submits; trial and credit used before free; each refusal; `card_trial` unchanged; restore on delete and reset; top three gaps; no dimension data when locked; wording per mode.
 
 Off switch: Admin "Free score: on/off". Off (the default after build) makes every assessment `card_trial` at once. Existing results never change.
 
 ## H. Risks, abuse and build order
 
-- Repeat sign-ups: email check required; `name+tag@` variants count as one; disposable domains not blocked at launch; Admin shows free starts per day.
+- Repeat sign-ups: email check; `name+tag@` variants count as one; disposable domains not blocked at launch; Admin shows free starts per day.
 - Signed-out submits and shared links: locked results show only score, tier and three gap names.
 - Tampered app: the Hub decides at submit and status.
+- An app that submits signed-out would now get locked results; no real result has done so, to be confirmed per app.
 - Mixed modes: the home hero button follows the majority mode.
 
 **Approval 1 (engine, invisible while off):** database, Admin setting and switch, manifest 1.15.0, plan check, submit, lock rule, `start_free` and email check, restore on delete/reset, toolkit, app prompts, tests.
-**Approval 2 (what people see):** locked dashboard card and report page, wording per mode, sign-up email, llms.txt, Playbook, quick test.
+**Approval 2 (what people see):** locked dashboard card and report page, wording per mode, sign-up email, llms.txt, Playbook.
 Then: switch on, update the five apps one by one; HubSpot under separate approval.
 
 ## Owner decisions

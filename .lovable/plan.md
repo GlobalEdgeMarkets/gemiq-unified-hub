@@ -4,7 +4,7 @@
 
 | Step | Today | File |
 |---|---|---|
-| Sign-up | Email + password, signed in at once. Email confirmation is off (all 13 confirmed accounts were confirmed the second they were created) | `routes/auth.tsx`, `api/public/auth/session.ts` |
+| Sign-up | Email + password, signed in at once. Confirmation is off (all 13 confirmed accounts were confirmed the second they were created) | `routes/auth.tsx`, `api/public/auth/session.ts` |
 | Trial checkout | A `trial=1` link opens 7-day card checkout | `lib/auth-checkout.ts`, `billing/create-checkout.ts` |
 | Plan check for apps | `active, trialing, trial_exhausted, credits_available, entitled, plan_tier, subscription` | `billing/check-subscription.ts` |
 | Accept / refuse | Refused only for trial used (402 `trial_limit_reached`) and Growth limit (402 `plan_limit_reached`). A signed-in person with no plan is accepted as `unpaid`; signed-out as `none` (entitlement, stored on the result) | `submissions/submit.ts` |
@@ -13,11 +13,11 @@
 | Unlock page | Plans only; no-plan visitors already see "Continue to checkout", no trial | `routes/unlock.tsx` |
 | Dashboard card | Locked results still show strongest, biggest gap and every dimension bar | `lib/dashboard.server.ts`, `routes/dashboard.tsx` |
 | Hub report page | Locked view follows Admin → Reports "trial access", plus a benchmark teaser | `lib/hub/report-control.server.ts` |
-| Published contract | `deep_links`, `pricing` (incl. `pricing.trial`, `pricing.copy`) at version 1.14.1 | `lib/hub/manifest.json`, `api/public/manifest.ts` |
+| Published contract | `deep_links`, `pricing` (version 1.14.1) | `lib/hub/manifest.json`, `api/public/manifest.ts` |
 
 ## B. Proposed design
 
-**Mode storage and Admin.** A new `access_mode` value on each assessment's registry row, edited in Admin → Assessments → Health & settings beside Pause (with a warning if the app has not reported contract 1.15.0). Published live, no rebuild:
+**Mode storage and Admin.** A new `access_mode` on each assessment's registry row, edited in Admin → Assessments → Health & settings beside Pause (warns if the app has not reported contract 1.15.0). Published live, no rebuild:
 
 ```text
 access.enabled                       true | false   (master switch)
@@ -37,7 +37,7 @@ Manifest version 1.15.0. If the setting cannot be read, every mode falls back to
 
 **Plan check.** Same endpoint, existing fields kept. New fields always: `free_available`, `email_confirmed`. With `?assessment=<key>` also: `access_mode`, `can_start`, `start_blocked_reason` (`sign_in`, `confirm_email`, `free_used`, `trial_used`, `plan_limit`, `payment_required` or null) and `next_url` (the Hub page to send them to).
 
-**Submit.** Order: paid plan → unused trial slot → single credit → free → refuse. In `free_score` mode a signed-in, email-checked person with nothing else is accepted as `free`. Refusals, all HTTP 402 with `unlock_url`: `free_limit_reached`, `email_not_confirmed` (403), `payment_required` (`paid_only`). In `card_trial` mode submit behaves exactly as today, including `unpaid`.
+**Submit.** Order: paid plan → unused trial slot → single credit → free → refuse. In `free_score` mode a signed-in, email-checked person with nothing else is saved as `free`. Refusals, all HTTP 402 with `unlock_url`: `free_limit_reached`, `email_not_confirmed` (403), `payment_required` (`paid_only`). In `card_trial` mode submit behaves exactly as today, including `unpaid`.
 
 **Top three gaps.** Yes, the same on both: the Hub takes the three lowest stored dimension scores and shows name + tier, no numbers. For every locked result (free and trial) the dashboard card and Hub report page show score, tier and those three lines only: no bars, no strongest line, no benchmark teaser, and locked results leave the combined strengths/gaps bars. The data is withheld on the server, not just hidden. UXIQ sends no dimensions, so it shows score and tier.
 
@@ -56,13 +56,13 @@ Manifest version 1.15.0. If the setting cannot be read, every mode falls back to
 
 Stored Messaging and Admin global wording contain no trial wording.
 
-**Unlock page.** A free-result customer sees plans only, "Continue to checkout — $X", charged today. "Trial ends today" stays for real trial users only.
+**Unlock page.** A free-result customer sees plans only ("Continue to checkout — $X", charged today). "Trial ends today" shows to real trial users only.
 
 ## C. Contract for the assessment apps
 
 1. Read `access.enabled` and `access.apps.<key>.mode` from the manifest every 5 minutes; if missing or off, act as `card_trial`.
 2. Before starting, call check-subscription with `?assessment=<key>`; start only if `can_start`, else go to `next_url`.
-3. Links: signed-out in `free_score` → `deep_links.start_free`; `card_trial` → `signup_trial_*`; `paid_only` → `buy_single_assessment` or `unlock`. Always add your page as `redirect`.
+3. Signed-out links: `free_score` → `deep_links.start_free`; `card_trial` → `signup_trial_*`; `paid_only` → `buy_single_assessment` or `unlock`; always add `redirect`.
 4. Submit as today, signed in, with `attempt_id`.
 5. On 402 `free_limit_reached` or `payment_required`, go to the reply's `unlock_url`; on 403 `email_not_confirmed`, ask them to confirm.
 6. A locked view shows score, tier and the three lowest dimensions by name and tier, nothing else.
@@ -83,17 +83,17 @@ Nothing is dropped, renamed or retyped and existing rows get safe defaults, so t
 | Group | What changes |
 |---|---|
 | 2 active plans, 1 `subscription` result | Nothing |
-| 2 accounts shown as trialing past their end date, 2 `trial` results | Stay locked; Hub view narrows to score, tier, top three gaps. Stale status is a separate small fix |
+| 2 accounts trialing past end date, 2 `trial` results | Stay locked; Hub view narrows to score, tier, top three gaps. Stale status: separate small fix |
 | 19 no-plan accounts (10 imported, never signed in; 5 test; 4 real), none with a result | Get the free assessment after the email check |
 | 6 test results marked `none` | Become locked |
 
 ## F. HubSpot and Stripe (list only)
 
-- `gem_entitlement` is a dropdown with only Plan, Trial, Single assessment, None. `free` needs a new option; `unpaid` is already missing.
+- `gem_entitlement` is a dropdown: Plan, Trial, Single assessment, None. `free` needs a new option; `unpaid` is already missing.
 - `gem_report_locked`, `gem_report_url`: no change (free is locked: Hub page, no PDF).
 - "Day 5 trial unlock" keys on trial + locked, so it will not fire for free. Recommend a copy for free + locked.
-- "Day 2 tier advice", "Day 90 retake" and "Set marketing contact" run for everyone; check Day 2 does not promise a full report.
-- Stripe: nothing new; the free path never reaches Stripe; test key stays.
+- "Day 2 tier advice", "Day 90 retake", "Set marketing contact" run for everyone; check Day 2 does not promise a full report.
+- Stripe: nothing changes; the free path never reaches it; test key stays.
 
 ## G. Tests and off switch
 
@@ -106,7 +106,7 @@ Off switch: Admin "Free score: on/off". Off (the default after build) makes ever
 - Repeat sign-ups: email check required; `name+tag@` variants count as one; disposable domains not blocked at launch; Admin shows free starts per day.
 - Signed-out submits and shared links: locked results show only score, tier and three gap names.
 - Tampered app: the Hub decides at submit and status.
-- Mixed modes on the home page: the hero button follows the majority mode.
+- Mixed modes: the home hero button follows the majority mode.
 
 **Approval 1 (engine, invisible while off):** database, Admin setting and switch, manifest 1.15.0, plan check, submit, lock rule, `start_free` and email check, restore on delete/reset, toolkit, app prompts, tests.
 **Approval 2 (what people see):** locked dashboard card and report page, wording per mode, sign-up email, llms.txt, Playbook, quick test.

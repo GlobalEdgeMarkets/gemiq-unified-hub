@@ -33,7 +33,7 @@ Manifest version 1.15.0. If the setting cannot be read, every mode falls back to
 
 **Entitlement and lock rule.** New value `free`. New rule: override wins; otherwise a result is unlocked only if a paid plan is active or its entitlement is `subscription` or `single_credit`. That locks `free`, `trial`, `unpaid`, `none` and missing. Rows affected: 6 results marked `none`, all Admin quick tests with no account; no customer result changes.
 
-**Sign-up with no card.** `start_free` opens the same form, with the card notice replaced by "No card needed. Confirm your email to see your score." The Hub then emails a confirm link that returns the person to the assessment. Confirmation for all sign-ups would change TariffIQ and break sign-up in apps not yet updated, so the check is Hub-run and for free starts only (decision 1).
+**Sign-up with no card.** `start_free` opens the same form, with the card notice replaced by "No card needed. Confirm your email to see your score." The Hub then emails a confirm link that returns the person to the assessment. Confirmation for all sign-ups would change TariffIQ and break sign-up in apps not yet updated, so the check is Hub-run, for free starts only (decision 1).
 
 **Plan check.** Same endpoint, existing fields kept. New fields always: `free_available`, `email_confirmed`. With `?assessment=<key>` also: `access_mode`, `can_start`, `start_blocked_reason` (`sign_in`, `confirm_email`, `free_used`, `trial_used`, `plan_limit`, `payment_required` or null) and `next_url` (where to send them).
 
@@ -45,16 +45,14 @@ Manifest version 1.15.0. If the setting cannot be read, every mode falls back to
 
 | Place | Today | New |
 |---|---|---|
-| Home hero button (`index.tsx:460`) | Start 7-day trial | free: Get your free score; paid: See plans |
+| Home hero button (`index.tsx:460`) | Start 7-day trial | majority mode; free: Get your free score; paid: See plans |
 | Home pricing note, plan buttons (`index.tsx:834, 884, 921`) | Card required… / Start 7-day trial | per decision 3 |
 | Assessment pages (`IQLanding.tsx:56, 102, 256, 268`), guide button (`docs_.market-entry…:239`) | Start free trial; 7-day trial · 1 assessment scored | free: Get your free score, No card needed; paid: See plans |
 | Sign-up notice (`auth.tsx:300`, `hub/iq-context.ts`) | prices — 7-day trial; "taken to secure checkout" | free: No card needed… |
 | Dashboard card (`dashboard.tsx:126`) | Trial result — … | free: Free result — choose a plan to unlock |
 | Refusal text (`submit.ts:187`), sign-up email (`email-templates/signup.tsx:50`), `llms.txt` 9, 10, 40, `PLAYBOOK.md` 152, `docs.tsx`, `iq-prompts.ts`, `pricing.copy` | 7-day trial | wording per mode |
 
-`card_trial` wording stays as today.
-
-Stored Messaging and Admin global wording contain no trial wording.
+`card_trial` wording stays as today. Stored Messaging and Admin global wording hold no trial wording.
 
 **Unlock page.** A free-result customer sees plans only ("Continue to checkout — $X", charged today). "Trial ends today" shows to real trial users only.
 
@@ -84,7 +82,7 @@ Nothing is dropped, renamed or retyped and existing rows get safe defaults, so t
 |---|---|
 | 2 active plans, 1 `subscription` result | Nothing |
 | 2 accounts trialing past end date, 2 `trial` results | Stay locked; Hub view narrows to score, tier, top three gaps. Stale status: separate small fix |
-| 19 no-plan accounts (10 imported, never signed in; 5 test; 4 real), none with a result | Get the free assessment after the email check |
+| 19 no-plan accounts (10 imported, never signed in), none with a result | Get the free assessment after the email check |
 | 6 test results marked `none` | Become locked |
 
 ## F. HubSpot and Stripe (list only)
@@ -107,11 +105,10 @@ Off switch: Admin "Free score: on/off". Off (the default after build) makes ever
 - Signed-out submits and shared links: locked results show only score, tier and three gap names.
 - Tampered app: the Hub decides at submit and status.
 - An app that submits signed-out would now get locked results; no real result has done so, to be confirmed per app.
-- Mixed modes: the home hero button follows the majority mode.
 
 **Approval 1 (engine, invisible while off):** database, Admin setting and switch, manifest 1.15.0, plan check, submit, lock rule, `start_free` and email check, restore on delete/reset, toolkit, app prompts, tests.
 **Approval 2 (what people see):** locked dashboard card and report page, wording per mode, sign-up email, llms.txt, Playbook.
-Then: switch on, update the five apps one by one; HubSpot under separate approval.
+Then: switch on, update the five apps one by one; HubSpot separately.
 
 ## Owner decisions
 

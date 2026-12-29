@@ -177,7 +177,10 @@ export interface HubManifest {
   access?: {
     enabled: boolean;
     default_mode: HubAccessMode;
-    apps: Record<AssessmentKey, { mode: HubAccessMode }>;
+    /** `copy` (optional): the Hub's wording for this mode — start button, the small line beside it, and the label on a locked result. */
+    apps: Record<AssessmentKey, { mode: HubAccessMode; copy?: { start_cta: string; start_note: string; locked_label: string } }>;
+    /** Optional: false once free score is on — offer the 7-day trial only where the app's own mode is card_trial. */
+    plans_offer_trial?: boolean;
     /** `locked_view` applies only to results whose entitlement is listed in `locked_view_applies_to` ("free"). */
     free: { assessments_per_account: number; locked_view: string; locked_view_applies_to?: string[] };
   };

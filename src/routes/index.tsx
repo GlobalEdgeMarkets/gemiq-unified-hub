@@ -3,6 +3,9 @@ import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { getGemiqMessaging } from "@/lib/messaging.functions";
 import { applyIqCopy, fillPlaceholders } from "@/lib/messaging";
 import { makeCopy } from "@/lib/hub-page-copy";
+import { getAccessView } from "@/lib/free-access.functions";
+import { ACCESS_OFF, majorityMode, planWording, plansOfferTrial, startWording, type AccessView } from "@/lib/access-wording";
+import { StartLink } from "@/components/StartLink";
 import gemLogo from "@/assets/gem-logo-light-white-mint.png.asset.json";
 import heroVideo from "@/assets/hero-ai-network.mp4.asset.json";
 import themeTariff from "@/assets/theme-tariff.jpg";
@@ -31,8 +34,6 @@ import {
   COMPLETE_MONTHLY_PRICE,
   COMPLETE_ANNUAL_PRICE,
   GUARANTEE_LABEL,
-  TRIAL_LABEL,
-  TRIAL_DAYS,
 
   effectiveMonthly,
   savingsLabel,
@@ -99,7 +100,10 @@ export const Route = createFileRoute("/")({
       },
     ],
   }),
-  loader: () => getGemiqMessaging(),
+  loader: async () => {
+    const [copy, access] = await Promise.all([getGemiqMessaging(), getAccessView()]);
+    return { copy, access };
+  },
   component: Index,
 });
 
@@ -107,6 +111,9 @@ type Assessment = IQProduct;
 
 const CopyCtx = createContext<{ t: (k: string) => string; byKey: Record<string, string> | null }>({ t: makeCopy(null), byKey: null });
 const useT = () => useContext(CopyCtx).t;
+/** Live access modes (off = card trial everywhere); wording comes from src/lib/access-wording.ts. */
+const AccessCtx = createContext<AccessView>(ACCESS_OFF);
+const useHeroMode = () => majorityMode(useContext(AccessCtx), IQ_PRODUCTS.map((p) => p.key));
 /** Assessment wording with Approved iq.<key>.* messaging applied. */
 function useIq<T extends IQProduct>(p: T): T { return applyIqCopy(p, useContext(CopyCtx).byKey); }
 function useIqs<T extends IQProduct>(list: T[]): T[] { const b = useContext(CopyCtx).byKey; return list.map((p) => applyIqCopy(p, b)); }
@@ -114,8 +121,10 @@ const lines = (v: string) => v.split("\n").map((x) => x.trim()).filter(Boolean);
 
 
 function Index() {
-  const byKey = Route.useLoaderData() ?? null;
+  const data = Route.useLoaderData();
+  const byKey = data?.copy ?? null;
   return (
+    <AccessCtx.Provider value={data?.access ?? ACCESS_OFF}>
     <CopyCtx.Provider value={{ t: makeCopy(byKey, (v) => fillPlaceholders(v)), byKey }}>
     <div className="min-h-screen w-full bg-[#0a0a16] font-sans text-white antialiased relative overflow-hidden">
       {/* Global aurora background */}
@@ -159,15 +168,16 @@ function Index() {
       `}</style>
     </div>
     </CopyCtx.Provider>
+    </AccessCtx.Provider>
   );
 }
 
 function TrialBanner() {
+  const mode = useHeroMode();
   return (
     <div className="relative z-40 border-b border-[#4ade80]/25 bg-gradient-to-r from-[#4ade80]/15 via-[#a78bfa]/15 to-[#4ade80]/15 backdrop-blur-xl">
-      <Link
-        to="/auth"
-        search={{ mode: "signup", trial: "1" }}
+      <StartLink
+        mode={mode}
         className="group mx-auto flex max-w-7xl items-center justify-center gap-3 px-6 py-2.5 md:gap-4 md:py-3 text-center"
         style={{ fontFamily: "'League Spartan', sans-serif" }}
       >
@@ -200,7 +210,7 @@ function TrialBanner() {
           <ArrowIcon className="h-3 w-3" />
         </span>
 
-      </Link>
+      </StartLink>
     </div>
   );
 }
@@ -306,6 +316,7 @@ function HeroBento() {
 
 
 function HeroTile() {
+  const heroMode = useHeroMode();
   const [i, setI] = useState(0);
   useEffect(() => {
     const t = setInterval(() => setI((p) => (p + 1) % IQ_PRODUCTS.length), 3200);
@@ -451,15 +462,14 @@ function HeroTile() {
               {tx("home.offer.body")}
             </p>
             <div className="mt-4 flex flex-wrap items-center gap-3">
-              <Link
-                to="/auth"
-                search={{ mode: "signup", trial: "1" }}
+              <StartLink
+                mode={heroMode}
                 className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-[#4ade80] to-[#a78bfa] px-6 py-3 text-sm font-bold text-[#0a0a16] shadow-[0_0_30px_-6px_rgba(167,139,250,0.6)] hover:shadow-[0_0_40px_-4px_rgba(74,222,128,0.7)] transition-shadow"
                 style={{ fontFamily: "'League Spartan', sans-serif" }}
               >
-                Start {TRIAL_LABEL}
+                {startWording(heroMode).heroCta}
                 <ArrowIcon className="h-4 w-4" />
-              </Link>
+              </StartLink>
               <Link
                 to="/auth"
                 search={{ mode: "signup", buy: "single" }}
@@ -831,7 +841,6 @@ function PriceLine({ price, unit, extra }: { price?: string; unit: string; extra
   );
 }
 
-const TRIAL_NOTE = `Card required.${TRIAL_DAYS ? ` Cancel before day ${TRIAL_DAYS} and you're not charged.` : ""} The trial assessment shows your score and tier; the full report unlocks when your plan starts.`;
 
 function Pricing() {
   const hasAnnual = !!COMPLETE_ANNUAL_PRICE;
@@ -841,6 +850,10 @@ function Pricing() {
   const cardTitle = "font-display text-xl font-bold";
   const font = { fontFamily: "'League Spartan', sans-serif" };
   const tx = useT();
+  // Trial on plans only while free score is off (owner decision); otherwise charged at checkout.
+  const plan = planWording(plansOfferTrial(useContext(AccessCtx)));
+  const planSearch = (p: "growth" | "complete" | "complete_annual") =>
+    plan.trial ? { mode: "signup" as const, trial: "1", plan: p } : { mode: "signup" as const, plan: p };
   return (
     <section id="pricing" className="mt-20 md:mt-28">
       <div className="text-center max-w-2xl mx-auto">
@@ -879,11 +892,11 @@ function Pricing() {
           <PriceLine price={GROWTH_PRICE} unit="/ month" />
           <Features lines={lines(tx("home.pricing.growth.features"))} />
           <div className="mt-auto pt-8">
-            <Link to="/auth" search={{ mode: "signup", trial: "1", plan: "growth" }}
+            <Link to="/auth" search={planSearch("growth")}
               className="inline-flex w-full items-center justify-center gap-2 rounded-full border border-[#4ade80]/50 bg-[#4ade80]/10 px-5 py-3 text-sm font-bold text-white transition-all hover:bg-[#4ade80]/20" style={font}>
-              Start {TRIAL_LABEL} <ArrowIcon className="h-4 w-4" />
+              {plan.cta} <ArrowIcon className="h-4 w-4" />
             </Link>
-            <p className="mt-4 text-xs text-white/40">{TRIAL_NOTE}</p>
+            <p className="mt-4 text-xs text-white/40">{plan.note}</p>
           </div>
         </div>
 
@@ -916,11 +929,11 @@ function Pricing() {
             <Features lines={lines(tx("home.pricing.complete.features"))} />
           </div>
           <div className="relative z-10 mt-auto pt-8">
-            <Link to="/auth" search={{ mode: "signup", trial: "1", plan: annual ? "complete_annual" : "complete" }}
+            <Link to="/auth" search={planSearch(annual ? "complete_annual" : "complete")}
               className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#4ade80] to-[#a78bfa] px-5 py-3 text-sm font-bold text-[#0a0a16] transition-all hover:shadow-[0_0_30px_-6px_rgba(167,139,250,0.7)]" style={font}>
-              Start {TRIAL_LABEL} <ArrowIcon className="h-4 w-4" />
+              {plan.cta} <ArrowIcon className="h-4 w-4" />
             </Link>
-            <p className="mt-4 text-xs text-white/40">{TRIAL_NOTE}</p>
+            <p className="mt-4 text-xs text-white/40">{plan.note}</p>
           </div>
         </div>
       </div>

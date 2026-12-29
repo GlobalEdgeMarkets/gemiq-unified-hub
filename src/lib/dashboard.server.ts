@@ -7,6 +7,8 @@ import { LIVE_REGISTRY, REGISTRY_BY_KEY } from "@/lib/hub/assessments";
 import { normalizeTier, tierFromScore } from "@/lib/hub/assessments/tiers";
 import manifest from "@/lib/hub/manifest.json";
 
+import { cardDimensions, prettify, type GapLine } from "@/lib/result-view";
+
 export type DashboardDimension = { key: string; label: string; score: number };
 
 export type DashboardResult = {
@@ -20,9 +22,14 @@ export type DashboardResult = {
   tier: string | null;
   submitted_at: string;
   attempts: number;
+  /** Empty for a locked free result: its dimension scores never leave the server. */
   dimensions: DashboardDimension[];
   strongest: DashboardDimension | null;
   weakest: DashboardDimension | null;
+  /** "free" = score, tier and top three gaps only; "standard" = the locked trial view; null = unlocked. */
+  locked_view: "free" | "standard" | null;
+  /** Locked free result only: the three lowest dimensions by name and tier, no numbers. */
+  top_gaps: GapLine[] | null;
 };
 
 export type DashboardRecommendation = {
@@ -78,26 +85,6 @@ const MANIFEST_URLS: Record<string, string> = Object.fromEntries(
 
 function iqUrl(key: string) {
   return MANIFEST_URLS[key] ?? `https://${key}.globaledgemarkets.com`;
-}
-
-function prettify(key: string) {
-  return key
-    .replace(/[_-]+/g, " ")
-    .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
-    .replace(/\b\w/g, (c) => c.toUpperCase());
-}
-
-function toDimensions(raw: unknown): DashboardDimension[] {
-  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return [];
-  const out: DashboardDimension[] = [];
-  for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
-    const n = typeof v === "number" ? v : typeof v === "string" ? Number(v) : NaN;
-    if (!Number.isFinite(n)) continue;
-    // Dimension scores arrive on a 0-100 or 0-9 scale depending on the IQ.
-    const pct = n <= 10 ? Math.round((n / 9) * 100) : Math.round(n);
-    out.push({ key: k, label: prettify(k), score: Math.max(0, Math.min(100, pct)) });
-  }
-  return out;
 }
 
 /**
@@ -186,7 +173,7 @@ async function loadDashboardForSession(): Promise<DashboardData | null> {
 
   // Trial runs keep the full report locked until the plan is active.
   const planActive = subRes.data?.status === "active";
-  const { isReportLocked, mergeSettings } = await import("@/lib/report-settings");
+  const { isReportLocked, mergeSettings, tierFor } = await import("@/lib/report-settings");
   const { getAllSettings } = await import("@/lib/hub/report-control.server");
   const reportCfg = await getAllSettings().catch(() => null);
   const modeFor = (k: string) => (reportCfg ? mergeSettings(reportCfg.global, reportCfg.overrides[k]).mode : "app");
@@ -202,7 +189,9 @@ async function loadDashboardForSession(): Promise<DashboardData | null> {
   const results: DashboardResult[] = [];
   for (const [key, list] of byKey) {
     const latest = list[0];
-    const dims = toDimensions(latest.dimensions).sort((a, b) => b.score - a.score);
+    const locked = isReportLocked(latest, planActive);
+    const tiers = reportCfg ? mergeSettings(reportCfg.global, reportCfg.overrides[key]).tiers : mergeSettings(null).tiers;
+    const view = cardDimensions(latest, locked, (n) => tierFor(n, tiers));
     results.push({
       assessment_key: key,
       display_name: REGISTRY_BY_KEY[key]?.displayName ?? prettify(key),
@@ -215,9 +204,7 @@ async function loadDashboardForSession(): Promise<DashboardData | null> {
       tier: normalizeTier(latest.tier) ?? tierFromScore(latest.score),
       submitted_at: latest.submitted_at,
       attempts: list.length,
-      dimensions: dims,
-      strongest: dims[0] ?? null,
-      weakest: dims.length ? dims[dims.length - 1] : null,
+      ...view,
     });
   }
   results.sort((a, b) => (a.submitted_at < b.submitted_at ? 1 : -1));
@@ -265,6 +252,7 @@ async function loadDashboardForSession(): Promise<DashboardData | null> {
   const nameOf = (k: string) => REGISTRY_BY_KEY[k]?.displayName ?? prettify(k);
 
   // Roll dimensions up by key; only manifest spine keys merge across IQs (never by title).
+  // Locked free results carry no dimensions here, so they are left out of the combined bars.
   const { rollupDimensions } = await import("@/lib/hub/dimensions");
   const compositeDims: CompositeDimension[] = rollupDimensions(results);
 

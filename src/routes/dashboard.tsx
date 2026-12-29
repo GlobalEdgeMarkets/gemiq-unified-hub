@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { TRIAL_LABEL } from "@/lib/pricing";
 import { buildHead } from "@/lib/seo";
 import { wantsBillingPortal } from "@/lib/account-redirect";
+import { lockedLabel } from "@/lib/access-wording";
 
 
 export const Route = createFileRoute("/dashboard")({
@@ -120,12 +121,30 @@ function ResultCard({ r }: { r: DashboardResult }) {
         </div>
       )}
 
+      {r.locked_view === "free" && !!r.top_gaps?.length && (
+        <div className="mt-5" data-gem-test="top-gaps">
+          <p className="text-xs uppercase tracking-wide text-muted-foreground">Your top {r.top_gaps.length === 1 ? "gap" : `${r.top_gaps.length} gaps`}</p>
+          <ul className="mt-2 space-y-1.5">
+            {r.top_gaps.map((g) => (
+              <li key={g.key} className="flex flex-wrap items-center justify-between gap-2 text-sm text-foreground">
+                <span className="min-w-0 truncate">{g.label}</span>
+                {g.tier && <span className={`shrink-0 rounded-full border px-2.5 py-0.5 text-xs ${tierStyle(g.tier)}`}>{g.tier_label ?? TIER_LABEL[g.tier] ?? g.tier}</span>}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
       <div className="mt-5 flex flex-wrap items-center gap-2">
-        {r.report_locked && (
+        {r.report_locked && (r.locked_view === "free" ? (
+          <a href="/unlock" data-gem-test="free-result-label" className="text-xs font-semibold text-foreground underline underline-offset-4">
+            {lockedLabel(true)}
+          </a>
+        ) : (
           <span className="text-xs text-muted-foreground">
-            Trial result — the full report unlocks when your plan starts.
+            {lockedLabel(false)}
           </span>
-        )}
+        ))}
         {r.report_url && (
           <Button asChild size="sm">
             <a href={r.report_url} target="_blank" rel="noreferrer">View report</a>

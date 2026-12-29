@@ -2,7 +2,9 @@ import { Link } from "@tanstack/react-router";
 import gemLogo from "@/assets/gem-logo-light-white-mint.png.asset.json";
 import { ReportPreview } from "@/components/iq/ReportPreview";
 import { ACCENT, IQ_PRODUCTS, TRACK_META, type TrackedIQProduct } from "@/lib/iq-catalog";
-import { TRIAL_DAYS, TRIAL_LABEL } from "@/lib/pricing";
+import type { AccessMode } from "@/lib/access-mode";
+import { startWording } from "@/lib/access-wording";
+import { StartLink } from "@/components/StartLink";
 import { buildHead } from "@/lib/seo";
 
 
@@ -18,8 +20,10 @@ function ArrowIcon({ className = "" }: { className?: string }) {
 
 const DISPLAY = { fontFamily: "'League Spartan', sans-serif" } as const;
 
-export function IQLanding({ product }: { product: TrackedIQProduct }) {
+/** `mode` is this assessment's live access mode; card_trial (the default) is the wording from before access modes. */
+export function IQLanding({ product, mode = "card_trial" }: { product: TrackedIQProduct; mode?: AccessMode }) {
   const c = ACCENT[product.accent];
+  const w = startWording(mode, product.name);
   const others = IQ_PRODUCTS.filter((p) => p.key !== product.key);
 
   return (
@@ -47,14 +51,14 @@ export function IQLanding({ product }: { product: TrackedIQProduct }) {
             <Link to="/auth" search={{ mode: "signin" }} className="text-sm font-semibold text-white/70 hover:text-white" style={DISPLAY}>
               Sign in
             </Link>
-            <Link
-              to="/auth"
-              search={{ mode: "signup", trial: "1" }}
+            <StartLink
+              mode={mode}
+              {...(mode === "card_trial" ? {} : { redirect: product.url })}
               className="rounded-full bg-white/10 px-5 py-2 text-sm font-bold ring-1 ring-inset ring-white/20 backdrop-blur hover:bg-white/20 transition-colors"
               style={DISPLAY}
             >
-              Start free trial
-            </Link>
+              {w.navCta}
+            </StartLink>
           </div>
         </div>
       </header>
@@ -80,15 +84,15 @@ export function IQLanding({ product }: { product: TrackedIQProduct }) {
           </h1>
           <p className="mt-5 max-w-2xl text-base text-white/70 md:text-lg">{product.intro}</p>
           <div className="mt-8 flex flex-wrap items-center gap-3">
-            <Link
-              to="/auth"
-              search={{ mode: "signup", trial: "1", redirect: product.url }}
+            <StartLink
+              mode={mode}
+              redirect={product.url}
               className="inline-flex items-center gap-2 rounded-full px-6 py-3 text-sm font-bold text-[#0a0a16] transition-transform hover:-translate-y-0.5"
               style={{ ...DISPLAY, background: c.hex }}
             >
-              Start {product.name} free
+              {w.productCta}
               <ArrowIcon className="h-4 w-4" />
-            </Link>
+            </StartLink>
             <a
               href={product.url}
               target="_blank"
@@ -99,7 +103,7 @@ export function IQLanding({ product }: { product: TrackedIQProduct }) {
               Open the assessment
               <ArrowIcon className="h-4 w-4" />
             </a>
-            <span className="text-[11px] text-white/50">{TRIAL_LABEL} · 1 assessment scored · Cancel anytime</span>
+            <span className="text-[11px] text-white/50">{w.note}</span>
           </div>
         </div>
       </section>
@@ -253,21 +257,21 @@ export function IQLanding({ product }: { product: TrackedIQProduct }) {
 
 
           <h2 className="text-2xl font-bold tracking-tight md:text-4xl" style={DISPLAY}>
-            Start {product.name} free{TRIAL_DAYS ? ` for ${TRIAL_DAYS} days` : ""}.
+            {w.closingHeading}
           </h2>
           <p className="mx-auto mt-3 max-w-xl text-sm text-white/65">
-            One GEM.IQ subscription unlocks every assessment in the suite and a unified dashboard of your results.
+            {w.closingBody}
           </p>
           <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
-            <Link
-              to="/auth"
-              search={{ mode: "signup", trial: "1", redirect: product.url }}
+            <StartLink
+              mode={mode}
+              redirect={product.url}
               className="inline-flex items-center gap-2 rounded-full px-6 py-3 text-sm font-bold text-[#0a0a16]"
               style={{ ...DISPLAY, background: c.hex }}
             >
-              Start free trial
+              {w.closingCta}
               <ArrowIcon className="h-4 w-4" />
-            </Link>
+            </StartLink>
             <Link
               to="/"
               className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-5 py-3 text-sm font-semibold text-white hover:bg-white/10"

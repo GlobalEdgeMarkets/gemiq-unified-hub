@@ -8,6 +8,8 @@
 
 import { IQ_PRODUCTS } from "@/lib/iq-catalog";
 import manifest from "@/lib/hub/manifest.json";
+import type { AccessMode } from "@/lib/access-mode";
+import { priceLineEnding } from "@/lib/access-wording";
 import { ONE_TIME_PRICE, GROWTH_PRICE, COMPLETE_MONTHLY_PRICE } from "@/lib/pricing";
 
 export interface IqContext {
@@ -22,11 +24,16 @@ export interface IqContext {
 
 /** One shared price line, derived from the manifest; missing plans drop out. */
 const TRIAL = manifest.pricing.trial?.days;
-const PRICE_LINE = [
+const PRICE_PARTS = [
   ONE_TIME_PRICE && `${ONE_TIME_PRICE} one assessment`,
   GROWTH_PRICE && `${GROWTH_PRICE}/mo for three`,
   COMPLETE_MONTHLY_PRICE && `${COMPLETE_MONTHLY_PRICE}/mo for all`,
-].filter(Boolean).join(" · ") + ` — ${TRIAL ?? 7}-day trial, cancel anytime.`;
+].filter(Boolean).join(" · ");
+/** Price line for the sign-up notice; the ending follows the assessment's access mode. */
+export function priceLineFor(mode: AccessMode): string {
+  return PRICE_PARTS + priceLineEnding(mode, TRIAL);
+}
+const PRICE_LINE = priceLineFor("card_trial");
 
 function hostOf(url: string): string {
   try {

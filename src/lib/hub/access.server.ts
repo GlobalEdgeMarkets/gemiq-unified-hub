@@ -93,18 +93,23 @@ export async function restoreAllFree(): Promise<string | null> {
 
 /** "Delete user": remove the allowance record with the account. */
 export async function deleteFreeRecords(email: string, userIds: string[]): Promise<string | null> {
-  const a = await db().from("hub_free_access").delete().ilike("email", email);
+  // Exact address only (stored lower-cased): never a pattern, so "_" and "%" in an address match nothing else.
+  const a = await db().from("hub_free_access").delete().eq("email", email.trim().toLowerCase());
   const b = userIds.length ? await db().from("hub_free_access").delete().in("user_id", userIds) : { error: null };
   return a.error?.message ?? b.error?.message ?? null;
 }
 
-export async function freeUsage(): Promise<{ total: number; last7: number }> {
+/** Free starts = accounts that began a free start (email check sent); used = free assessments completed. */
+export async function freeUsage(): Promise<{ total: number; last7: number; starts: number; starts7: number }> {
   const since = new Date(Date.now() - 7 * 86_400_000).toISOString();
-  const [t, w] = await Promise.all([
-    db().from("hub_free_access").select("user_id", { count: "exact", head: true }).not("used_at", "is", null),
-    db().from("hub_free_access").select("user_id", { count: "exact", head: true }).gte("used_at", since),
+  const count = () => db().from("hub_free_access").select("user_id", { count: "exact", head: true });
+  const [t, w, s, s7] = await Promise.all([
+    count().not("used_at", "is", null),
+    count().gte("used_at", since),
+    count(),
+    count().gte("created_at", since),
   ]);
-  return { total: t.count ?? 0, last7: w.count ?? 0 };
+  return { total: t.count ?? 0, last7: w.count ?? 0, starts: s.count ?? 0, starts7: s7.count ?? 0 };
 }
 
 async function sha256Hex(input: string): Promise<string> {
@@ -141,7 +146,8 @@ export async function startEmailCheck(
 
   const confirmUrl = `${origin}/confirm-email?token=${token}${redirect ? `&redirect=${encodeURIComponent(redirect)}` : ""}`;
   const { sendTemplateEmail } = await import("@/lib/email-templates/send-email");
-  await sendTemplateEmail("confirm-email", email, { templateData: { confirmUrl, firstName: user.firstName ?? undefined } });
+  const newLinkUrl = `${origin}/auth?mode=signin&free=1${redirect ? `&redirect=${encodeURIComponent(redirect)}` : ""}`;
+  await sendTemplateEmail("confirm-email", email, { templateData: { confirmUrl, newLinkUrl, firstName: user.firstName ?? undefined } });
   return "sent";
 }
 

@@ -1,7 +1,10 @@
 import { createFileRoute, type ErrorComponentProps } from "@tanstack/react-router";
 import { z } from "zod";
 import { HubHeader } from "@/components/HubHeader";
-import { confirmFreeEmail } from "@/lib/free-access.functions";
+import { useState } from "react";
+import { useServerFn } from "@tanstack/react-start";
+import { beginFreeStart, confirmFreeEmail } from "@/lib/free-access.functions";
+import { FREE_RESULT_SHOWS } from "@/lib/access-wording";
 import { buildHead } from "@/lib/seo";
 
 const text = z.preprocess((v) => (v == null ? v : String(v)), z.string().optional()).catch(undefined);
@@ -40,11 +43,49 @@ function Shell({ title, body, href, cta }: { title: string; body: string; href: 
   );
 }
 
+/** Expired or invalid link: send a fresh one to the signed-in account, or sign in first. */
+function NewLink({ redirect }: { redirect: string | undefined }) {
+  const send = useServerFn(beginFreeStart);
+  const [state, setState] = useState<"idle" | "busy" | "sent" | "verified" | "signin" | "error">("idle");
+  const signIn = `/auth?${new URLSearchParams({ mode: "signin", free: "1", ...(redirect ? { redirect } : {}) })}`;
+  const body = {
+    idle: "Confirmation links work for 7 days. We can send you a new one.",
+    busy: "Sending a new link…",
+    sent: "A new link is on its way. Check your inbox and your spam folder.",
+    verified: "Your email is already confirmed. You can start your free assessment.",
+    signin: "Sign in first, then choose “Send a new link”.",
+    error: "We couldn't send a new link. Please try again in a moment.",
+  }[state];
+  const click = async () => {
+    setState("busy");
+    try {
+      const r = await send({ data: { resend: true, ...(redirect ? { redirect } : {}) } });
+      setState(r.status === "signed_out" ? "signin" : r.status === "verified" ? "verified" : r.status === "error" ? "error" : "sent");
+    } catch { setState("error"); }
+  };
+  return (
+    <div className="min-h-screen bg-white font-sans text-gem-ink antialiased">
+      <HubHeader variant="auth" />
+      <main className="mx-auto w-full max-w-xl px-6 py-16">
+        <h1 className="font-display text-3xl font-bold text-gem-navy">This link has expired or isn't valid</h1>
+        <p className="mt-3 text-gem-navy/70" data-gem-test="new-link-status">{body}</p>
+        {state === "signin" || state === "verified" ? (
+          <a href={signIn} data-gem-test="confirm-continue" className="mt-8 inline-block rounded-md bg-gem-mint px-4 py-3 text-sm font-semibold text-gem-navy">{state === "verified" ? "Continue" : "Go to sign in"}</a>
+        ) : (
+          <button type="button" onClick={click} disabled={state === "busy" || state === "sent"} data-gem-test="confirm-new-link"
+            className="mt-8 inline-block rounded-md bg-gem-mint px-4 py-3 text-sm font-semibold text-gem-navy disabled:opacity-60">
+            Send a new link
+          </button>
+        )}
+      </main>
+    </div>
+  );
+}
+
 function ConfirmEmailPage() {
   const { ok, url } = Route.useLoaderData();
-  if (!ok) {
-    return <Shell title="This link has expired or isn't valid" body="Sign in and we'll send you a new confirmation link." href="/auth?mode=signin&free=1" cta="Go to sign in" />;
-  }
+  const { redirect } = Route.useSearch();
+  if (!ok) return <NewLink redirect={redirect} />;
   const next = `/auth?${new URLSearchParams({ mode: "signin", free: "1", ...(url ? { redirect: url } : {}) })}`;
-  return <Shell title="Email confirmed" body="Thanks. No card is needed: you can start your free assessment now." href={next} cta={url ? `Continue to ${new URL(url).host}` : "Continue"} />;
+  return <Shell title="Email confirmed" body={`Thanks. No card is needed. Take your free assessment to see ${FREE_RESULT_SHOWS}.`} href={next} cta={url ? `Continue to ${new URL(url).host}` : "Continue"} />;
 }

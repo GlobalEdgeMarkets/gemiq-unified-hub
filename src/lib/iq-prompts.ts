@@ -28,6 +28,7 @@ GEM.IQ assessments are built on publicly published frameworks — including NASA
    - Submit as today, signed in, with attempt_id. On 402 free_limit_reached or payment_required go to the reply's unlock_url (add ?redirect=<this page>); on 403 email_not_confirmed go to the reply's confirm_url.
    - A locked result whose entitlement is "free" may show only the score, the tier and the three lowest dimensions by name and tier — no numbers per dimension, diagnosis, advice, benchmarks, plan or PDF. Locked trial results keep the view they have today.
    - Offer the 7-day trial only while this app's mode is card_trial.
+   - Wording: take the start button, the small line beside it and the locked-result label from access.apps["${app.key}"].copy (start_cta, start_note, locked_label) when present. For a free result promise only "your score, maturity tier and top three gaps" — never recommendations, advice or a report.
    - Locked or not always comes from ${HUB}/api/public/submissions/status?id=<submission id>, never from your own logic. Changing the mode never changes results that already exist.
 6. When done, tell me the exact status link address.`;
 }

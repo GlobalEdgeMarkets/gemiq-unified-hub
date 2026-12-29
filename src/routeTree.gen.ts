@@ -18,6 +18,7 @@ import { Route as ConfirmEmailRouteImport } from './routes/confirm-email'
 import { Route as DashboardRouteImport } from './routes/dashboard'
 import { Route as DocsRouteImport } from './routes/docs'
 import { Route as GtmiqRouteImport } from './routes/gtmiq'
+import { Route as LlmsDottxtRouteImport } from './routes/llms[.]txt'
 import { Route as MarketEntryRouteImport } from './routes/market-entry'
 import { Route as McpRouteImport } from './routes/mcp'
 import { Route as MethodologyRouteImport } from './routes/methodology'
@@ -103,6 +104,11 @@ const DocsRoute = DocsRouteImport.update({
 const GtmiqRoute = GtmiqRouteImport.update({
   id: '/gtmiq',
   path: '/gtmiq',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LlmsDottxtRoute = LlmsDottxtRouteImport.update({
+  id: '/llms.txt',
+  path: '/llms.txt',
   getParentRoute: () => rootRouteImport,
 } as any)
 const MarketEntryRoute = MarketEntryRouteImport.update({
@@ -338,6 +344,7 @@ export interface FileRoutesByFullPath {
   '/dashboard': typeof DashboardRoute
   '/docs': typeof DocsRoute
   '/gtmiq': typeof GtmiqRoute
+  '/llms.txt': typeof LlmsDottxtRoute
   '/market-entry': typeof MarketEntryRouteWithChildren
   '/mcp': typeof McpRoute
   '/methodology': typeof MethodologyRoute
@@ -390,6 +397,7 @@ export interface FileRoutesByTo {
   '/dashboard': typeof DashboardRoute
   '/docs': typeof DocsRoute
   '/gtmiq': typeof GtmiqRoute
+  '/llms.txt': typeof LlmsDottxtRoute
   '/market-entry': typeof MarketEntryRouteWithChildren
   '/mcp': typeof McpRoute
   '/methodology': typeof MethodologyRoute
@@ -443,6 +451,7 @@ export interface FileRoutesById {
   '/dashboard': typeof DashboardRoute
   '/docs': typeof DocsRoute
   '/gtmiq': typeof GtmiqRoute
+  '/llms.txt': typeof LlmsDottxtRoute
   '/market-entry': typeof MarketEntryRouteWithChildren
   '/mcp': typeof McpRoute
   '/methodology': typeof MethodologyRoute
@@ -497,6 +506,7 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/docs'
     | '/gtmiq'
+    | '/llms.txt'
     | '/market-entry'
     | '/mcp'
     | '/methodology'
@@ -549,6 +559,7 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/docs'
     | '/gtmiq'
+    | '/llms.txt'
     | '/market-entry'
     | '/mcp'
     | '/methodology'
@@ -601,6 +612,7 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/docs'
     | '/gtmiq'
+    | '/llms.txt'
     | '/market-entry'
     | '/mcp'
     | '/methodology'
@@ -654,6 +666,7 @@ export interface RootRouteChildren {
   DashboardRoute: typeof DashboardRoute
   DocsRoute: typeof DocsRoute
   GtmiqRoute: typeof GtmiqRoute
+  LlmsDottxtRoute: typeof LlmsDottxtRoute
   MarketEntryRoute: typeof MarketEntryRouteWithChildren
   McpRoute: typeof McpRoute
   MethodologyRoute: typeof MethodologyRoute
@@ -758,6 +771,13 @@ declare module '@tanstack/react-router' {
       path: '/gtmiq'
       fullPath: '/gtmiq'
       preLoaderRoute: typeof GtmiqRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/llms.txt': {
+      id: '/llms.txt'
+      path: '/llms.txt'
+      fullPath: '/llms.txt'
+      preLoaderRoute: typeof LlmsDottxtRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/market-entry': {
@@ -1084,6 +1104,7 @@ const rootRouteChildren: RootRouteChildren = {
   DashboardRoute: DashboardRoute,
   DocsRoute: DocsRoute,
   GtmiqRoute: GtmiqRoute,
+  LlmsDottxtRoute: LlmsDottxtRoute,
   MarketEntryRoute: MarketEntryRouteWithChildren,
   McpRoute: McpRoute,
   MethodologyRoute: MethodologyRoute,

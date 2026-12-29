@@ -51,7 +51,7 @@
 
 ## Free score: per-assessment access modes (plan approved 2026-12-29)
 - [x] Approval 1 (engine, switched off): database, Admin access setting and master switch, manifest 1.15.0, plan check, submit, lock rule, free link and Hub email check, restore on delete/reset, toolkit, app prompt, tests
-- [ ] Approval 2 (what people see): locked dashboard card and Hub report page (score, tier, top three gaps only), wording per mode, sign-up email, llms.txt and Playbook wording (waits for Alex's go-ahead and decision on trials for paid plans)
-- [ ] Turn "Free score" on and set launch modes in Admin; update the five apps one by one (waits for Approval 2 and each app's update)
+- [x] Approval 2 (what people see): built, not published, switch still off. Locked free results show score, tier and three gap names only; wording follows the access mode; confirm-email message and page; Admin free-start counts.
+- [ ] Turn "Free score" on and set launch modes in Admin; update the five apps one by one (waits for the owner to approve the switch-on wording, publish, and each app's update)
 - [ ] HubSpot: add a "free" option to gem_entitlement and a free + locked follow-up workflow (needs separate approval; until then free results are sent as "None")
 

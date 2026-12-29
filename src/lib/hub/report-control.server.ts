@@ -9,13 +9,14 @@ import {
   DEFAULT_REPORT_SETTINGS,
   mergeSettings,
   isReportLocked,
-  trialSections,
   tierFor,
   reportTitle,
   type ReportOverride,
   type ReportSettings,
   type SectionKey,
 } from "@/lib/report-settings";
+
+import { reportShape, type GapLine } from "@/lib/result-view";
 
 const HUB = "https://gemiq.globaledgemarkets.com";
 
@@ -434,6 +435,9 @@ export type ReportView = {
   hidden: boolean;
   is_admin_view: boolean;
   sections: { key: SectionKey; locked: boolean }[];
+  /** Locked free result: only score, tier and `top_gaps` are sent; dimensions, text and benchmark are withheld. */
+  narrow: boolean;
+  top_gaps: GapLine[] | null;
   dimensions: { key: string; label: string; score: number }[];
   content: ReportContent;
   copy: ReportSettings["copy"];
@@ -497,21 +501,28 @@ export async function loadReport(
   const settings = await effectiveSettings(row.assessment_key);
   const plan = row.user_id ? (await planActiveFor([row.user_id])).get(row.user_id) : undefined;
   const locked = isReportLocked(row, plan === "active");
-  const allowed = new Set(trialSections(settings.trial_access));
-  const sections = settings.sections
-    .filter((s) => s.enabled)
-    .map((s) => ({ key: s.key, locked: locked && !allowed.has(s.key) && s.key !== "talk_to_gem" }));
+  // One rule decides what leaves the server (src/lib/result-view.ts): a locked FREE result sends
+  // score, tier and three gap names only; trial and unpaid results are shaped exactly as before.
+  const shape = reportShape({
+    dims: dims(row.dimensions),
+    metadata: row.metadata,
+    locked,
+    isAdmin: viewer.isAdmin,
+    trialAccess: settings.trial_access,
+    enabled: settings.sections.filter((s) => s.enabled).map((s) => s.key),
+    tierOf: (n) => tierFor(n, settings.tiers),
+  });
+  const sections = shape.sections;
 
   const industry = await industryFor(row.user_id).catch(() => null);
-  const enabledKeys = new Set(settings.sections.filter((s) => s.enabled).map((s) => s.key));
-  const benchmark = await computeBenchmark(row.assessment_key, industry, row.score, settings).catch((e) => {
+  const benchmark = shape.benchmark === "none" && shape.narrow ? null : await computeBenchmark(row.assessment_key, industry, row.score, settings).catch((e) => {
     console.error("[report-control] benchmark failed", e);
     return null;
   });
   const methodology = await methodologyFor(row.assessment_key);
 
   // Locked viewers never see (or trigger generation of) the full text.
-  const content = locked && !viewer.isAdmin ? {} : await ensureContent(row, settings, benchmark).catch((e) => {
+  const content = shape.withhold_content ? {} : await ensureContent(row, settings, benchmark).catch((e) => {
     console.error("[report-control] content failed", e);
     return row.report_content ?? {};
   });
@@ -541,8 +552,10 @@ export async function loadReport(
     hidden: row.report_hidden,
     is_admin_view: viewer.isAdmin && !owner,
     sections,
-    dimensions: settings.trial_access === "score" && locked ? [] : dims(row.dimensions),
-    content: locked && !viewer.isAdmin ? {} : content,
+    narrow: shape.narrow,
+    top_gaps: shape.top_gaps,
+    dimensions: shape.dimensions,
+    content: shape.withhold_content ? {} : content,
     copy: settings.copy,
     unlock_url: `${HUB}/unlock?redirect=${encodeURIComponent(`${HUB}/report/${row.id}`)}`,
     company: typeof meta.company === "string" ? meta.company : null,
@@ -550,7 +563,7 @@ export async function loadReport(
     report_ref: `GEM-${row.assessment_key.toUpperCase()}-${row.id.slice(0, 8).toUpperCase()}`,
     tiers: settings.tiers,
     tier_key: tier ? tier.key : null,
-    benchmark: enabledKeys.has("benchmark") || enabledKeys.has("dimensions") ? (locked && !viewer.isAdmin ? benchmarkTeaser(benchmark) : benchmark) : null,
+    benchmark: shape.benchmark === "none" ? null : shape.benchmark === "teaser" ? benchmarkTeaser(benchmark) : benchmark,
     methodology,
   };
 }

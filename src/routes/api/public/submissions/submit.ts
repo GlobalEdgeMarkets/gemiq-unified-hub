@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { refusalMessage } from "@/lib/access-wording";
 import { createHubSupabaseSSR, createHubServiceClient, selectCurrentSubscription } from "@/lib/hub/supabase-server";
 import { SubmissionPayloadSchema } from "@/lib/hub/schemas";
 import { upsertContactByEmail, createLeadForContact, classifyLead } from "@/lib/hub/hubspot";
@@ -195,22 +196,22 @@ export const Route = createFileRoute("/api/public/submissions/submit")({
                   error: "trial_limit_reached",
                   trial_assessments_used: used,
                   trial_assessment_limit: trialLimit,
-                  message: "Your 7-day trial includes 1 free scored assessment. Upgrade to continue.",
+                  message: refusalMessage("trial_limit_reached"),
                 }, { status: 402 }, request);
               case "free_limit_reached":
                 return json({
                   error: "free_limit_reached", unlock_url: unlockUrl,
-                  message: "Your free assessment has been used. Choose a plan to continue.",
+                  message: refusalMessage("free_limit_reached"),
                 }, { status: 402 }, request);
               case "email_not_confirmed":
                 return json({
                   error: "email_not_confirmed", confirm_url: `${access.HUB_ORIGIN}/auth?mode=signin&free=1`,
-                  message: "Confirm your email address to take your free assessment.",
+                  message: refusalMessage("email_not_confirmed"),
                 }, { status: 403 }, request);
               case "payment_required":
                 return json({
                   error: "payment_required", unlock_url: unlockUrl,
-                  message: "This assessment needs a plan or a single-assessment purchase.",
+                  message: refusalMessage("payment_required"),
                 }, { status: 402 }, request);
             }
           }
@@ -244,7 +245,7 @@ export const Route = createFileRoute("/api/public/submissions/submit")({
         if (freeUserId && !(await access.claimFree(freeUserId, ownEmail ?? email, payload.assessment_key))) {
           return json({
             error: "free_limit_reached", unlock_url: unlockUrl,
-            message: "Your free assessment has been used. Choose a plan to continue.",
+            message: refusalMessage("free_limit_reached"),
           }, { status: 402 }, request);
         }
 

@@ -64,7 +64,7 @@ export function ControlPanels(props: {
   show?: "settings" | "onboarding";
 }) {
   const show = props.show ?? "settings";
-  const [data, setData] = useState<{ apps: App[]; global: Global | null; manifest_version: string; dimension_keys?: Record<string, DimensionKeyCheck | null>; free_usage?: { total: number; last7: number } } | null>(null);
+  const [data, setData] = useState<{ apps: App[]; global: Global | null; manifest_version: string; dimension_keys?: Record<string, DimensionKeyCheck | null>; free_usage?: { total: number; last7: number; starts?: number; starts7?: number } } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const reload = useCallback(async () => {
     try { setData((await props.listApps()) as never); setError(null); }
@@ -87,7 +87,7 @@ export function ControlPanels(props: {
 
 /** How people get into each assessment. Rules: src/lib/access-mode.ts. */
 function AccessSettings({ data, updateGlobal, updateApp, reload }: {
-  data: { apps: App[]; global: Global | null; manifest_version: string; free_usage?: { total: number; last7: number } };
+  data: { apps: App[]; global: Global | null; manifest_version: string; free_usage?: { total: number; last7: number; starts?: number; starts7?: number } };
   updateGlobal: Fn; updateApp: Fn; reload: () => Promise<void>;
 }) {
   const on = data.global?.access_modes_enabled === true;
@@ -116,7 +116,8 @@ function AccessSettings({ data, updateGlobal, updateApp, reload }: {
           }}>{on ? "Turn off" : "Turn on"}</Button>
         {data.free_usage && (
           <span className="text-sm text-muted-foreground">
-            Free assessments used: {data.free_usage.total} in total, {data.free_usage.last7} in the last 7 days.
+            <span data-gem-test="free-starts">Free starts: {data.free_usage.starts ?? 0} in total, {data.free_usage.starts7 ?? 0} in the last 7 days.</span>{" "}
+            Free assessments completed: {data.free_usage.total} in total, {data.free_usage.last7} in the last 7 days.
           </span>
         )}
       </div>

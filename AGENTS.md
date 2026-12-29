@@ -25,7 +25,7 @@ same pass:
    `updated_at`.
 3. `src/lib/hub/sdk.ts` — types if the manifest shape changed, then re-run
    `node scripts/mirror-sdk.mjs`. Never hand-edit `packages/hub-sdk/sdk.ts`.
-4. `public/llms.txt` — the file LLMs read; goes stale fastest.
+4. `src/content/llms.txt` — the file LLMs read (served at /llms.txt by `src/routes/llms[.]txt.ts`); goes stale fastest.
 5. `src/routes/sitemap[.]xml.ts` — product paths.
 6. `PLAYBOOK.md` — §1 table and the version header.
 7. MCP server (`src/lib/mcp/`) — nothing to hand-edit: tool descriptions and the
@@ -64,3 +64,5 @@ Report, reset and e2e rules: see `src/lib/hub/AGENTS.md`.
 - Sign-in routing: `nextStep` (auth-checkout.ts); plan aliases: plan-aliases.ts.
 - HubSpot site tracking: only src/components/HubSpotTracking.tsx (prod hosts, not /admin).
 - Access modes (free_score / card_trial / paid_only) and what covers a submission are decided only in client-safe `src/lib/access-mode.ts` (`decideAccess`, used by both submit and check-subscription); records live in `src/lib/hub/access.server.ts`. Restated in manifest `access` + `contracts.access_rule` — change together.
+- Wording that depends on the access mode (buttons, notes, labels, refusal text, llms.txt lines, manifest `access.apps.*.copy`) comes only from client-safe `src/lib/access-wording.ts`; card_trial wording there must stay the pre-access-mode wording so switch-off reads unchanged.
+- What a result may send to the browser is decided only in client-safe `src/lib/result-view.ts` (`cardDimensions`, `reportShape`): locked free results send score, tier and three gap names; trial/unpaid shapes must not change.

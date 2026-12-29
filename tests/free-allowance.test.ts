@@ -18,7 +18,12 @@ class Q implements PromiseLike<{ data: Row[]; error: { code?: string; message: s
   is(c: string, _v: null) { this.tests.push((r) => r[c] == null); return this; }
   not(c: string, _o: string, _v: null) { this.tests.push((r) => r[c] != null); return this; }
   in(c: string, v: unknown[]) { this.tests.push((r) => v.includes(r[c])); return this; }
-  ilike(c: string, v: string) { this.tests.push((r) => String(r[c]).toLowerCase() === v.toLowerCase()); return this; }
+  // Like the database: "_" matches any one character and "%" any run of characters.
+  ilike(c: string, v: string) {
+    const re = new RegExp(`^${v.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/%/g, ".*").replace(/_/g, ".")}$`, "i");
+    this.tests.push((r) => re.test(String(r[c])));
+    return this;
+  }
   gt(c: string, v: number) { this.tests.push((r) => Number(r[c]) > v); return this; }
   gte(c: string, v: string) { this.tests.push((r) => String(r[c] ?? "") >= v); return this; }
   limit() { return this; }
@@ -128,6 +133,21 @@ describe("restoring the free assessment", () => {
       expect(await access.claimFree("new", email, "gtmiq")).toBe(true);
       await access.deleteFreeRecords(email, ["new"]);
     }
+  });
+});
+
+describe("Delete user matches the exact address only", () => {
+  it("deleting pat_x@ leaves patax@ (and a % address leaves everyone else) untouched", async () => {
+    await account("u-under", "pat_x@example.com");
+    await account("u-other", "patax@example.com");
+    await account("u-pct", "p%@example.com");
+    for (const [id, e] of [["u-under", "pat_x@example.com"], ["u-other", "patax@example.com"], ["u-pct", "p%@example.com"]] as const) {
+      expect(await access.claimFree(id, e, "gtmiq")).toBe(true);
+    }
+    expect(await access.deleteFreeRecords("Pat_X@example.com", [])).toBeNull();
+    expect(await access.deleteFreeRecords("p%@example.com", [])).toBeNull();
+    expect((store["hub_free_access"] ?? []).map((r) => r["email"])).toEqual(["patax@example.com"]);
+    expect((await access.freeState("u-other", "patax@example.com")).freeAvailable).toBe(false);
   });
 });
 

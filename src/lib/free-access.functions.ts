@@ -2,6 +2,17 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
+/** Live access modes for the Hub's own pages. Never throws: unreadable → switch off (card trial). */
+export const getAccessView = createServerFn({ method: "GET" }).handler(async () => {
+  try {
+    const { getAccessConfig } = await import("@/lib/hub/access.server");
+    const c = await getAccessConfig();
+    return { enabled: c.enabled, modes: c.modes };
+  } catch {
+    return { enabled: false, modes: {} };
+  }
+});
+
 /** Signed-in visitor on a free link: already confirmed, or send the confirm email. */
 export const beginFreeStart = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) => z.object({ redirect: z.string().max(2000).optional(), resend: z.boolean().optional() }).parse(d ?? {}))

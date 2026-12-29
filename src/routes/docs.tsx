@@ -1,4 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { getAccessView } from "@/lib/free-access.functions";
+import { FREE_RESULT_SHOWS, modeOf } from "@/lib/access-wording";
+import { MODE_LABELS } from "@/lib/access-mode";
 import { HubHeader } from "@/components/HubHeader";
 import { IQ_PRODUCTS, TIER_SCALE, TRACK_META, CAPABILITY_IQS, SPECIALIST_IQS } from "@/lib/iq-catalog";
 import manifest from "@/lib/hub/manifest.json";
@@ -27,6 +30,7 @@ const TRACK_SUMMARY = `${CAPABILITY_IQS.length} ${TRACK_META.capability.label.to
 const TRIAL_CLAUSE = TRIAL_DAYS ? `the ${TRIAL_DAYS}-day trial` : "the free trial";
 
 export const Route = createFileRoute("/docs")({
+  loader: () => getAccessView(),
   head: () =>
     buildHead({
       title: "GEM.IQ Hub — Developer Docs (Trial + Submit)",
@@ -71,6 +75,7 @@ function Section({
 }
 
 function DocsPage() {
+  const access = Route.useLoaderData();
   return (
     <div className="min-h-screen bg-[#0a0f1f] text-slate-200">
       <HubHeader />
@@ -173,6 +178,20 @@ if (!status.active) {
             <code>active</code> and <code>trialing</code> Stripe states.
           </p>
         </Section>
+
+        {access.enabled && (
+          <Section id="access" title="Access modes: free score, card trial or paid only">
+            <p>
+              Each assessment has an access mode, set in the Hub and read from the manifest at{" "}
+              <code>access.apps[key].mode</code>. Current modes:{" "}
+              {IQ_PRODUCTS.map((p) => `${p.name}: ${MODE_LABELS[modeOf(access, p.key)]}`).join(" · ")}.
+            </p>
+            <p>{manifest.contracts.access_rule}</p>
+            <p>
+              The trial steps below apply only to assessments whose mode is <code>card_trial</code>. A free result shows {FREE_RESULT_SHOWS}.
+            </p>
+          </Section>
+        )}
 
         <Section id="trial" title={`4. Start the ${TRIAL_PHRASE}`}>
           <p>

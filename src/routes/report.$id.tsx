@@ -7,6 +7,7 @@ import { HubHeader } from "@/components/HubHeader";
 import { Button } from "@/components/ui/button";
 import { buildHead } from "@/lib/seo";
 import { SECTION_LABELS, type SectionKey } from "@/lib/report-settings";
+import { FREE_RESULT_SHOWS, lockedLabel } from "@/lib/access-wording";
 import { RadarChart } from "@/components/iq/RadarChart";
 import { BenchmarkBar, Bullets, HeatMap, Locked, MaturityLadder, ReportCover, ReportSection, Roadmap } from "@/components/report/ReportParts";
 
@@ -182,6 +183,33 @@ function Report({ r }: { r: ReportView }) {
         );
     }
   };
+
+  if (r.narrow) {
+    return (
+      <article className="space-y-6" data-gem-test="free-report">
+        <div className="print:hidden"><Button variant="ghost" size="sm" asChild><Link to="/dashboard">Back to dashboard</Link></Button></div>
+        <ReportCover kicker={`${r.assessment_name} · Maturity assessment`} title={r.title} company={r.company} date={date} refId={r.report_ref} score={r.score} tier={tier} />
+        <ReportSection n={1} title={SECTION_LABELS.score_tier}>{body("score_tier")}</ReportSection>
+        {!!r.top_gaps?.length && (
+          <ReportSection n={2} title={r.top_gaps.length === 1 ? "Your top gap" : `Your top ${r.top_gaps.length} gaps`}>
+            <ul className="space-y-2" data-gem-test="top-gaps">
+              {r.top_gaps.map((g) => (
+                <li key={g.key} className="flex flex-wrap items-center justify-between gap-3 text-foreground">
+                  <span>{g.label}</span>
+                  {g.tier_label && <span className="rounded-full border border-border px-3 py-1 text-xs font-semibold text-foreground">{g.tier_label}</span>}
+                </li>
+              ))}
+            </ul>
+          </ReportSection>
+        )}
+        <section className="rounded-2xl border border-border/60 bg-card/70 p-6 print:hidden">
+          <p className="font-display text-lg text-foreground">{lockedLabel(true)}</p>
+          <p className="mt-1 text-sm text-muted-foreground">This free result shows {FREE_RESULT_SHOWS}.</p>
+          <Button asChild className="mt-4"><a href={r.unlock_url} data-gem-test="free-unlock">Choose a plan</a></Button>
+        </section>
+      </article>
+    );
+  }
 
   return (
     <article className="space-y-6">

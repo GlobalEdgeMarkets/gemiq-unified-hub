@@ -178,7 +178,7 @@ export const adminListApps = createServerFn({ method: "GET" })
       const row = pickLatestReal(rows ?? [], (em) => e2e.matchesTestPattern(em, base));
       dimension_keys[a.key] = row ? checkDimensionKeys(a.key, row.dimensions) : null;
     }));
-    const free_usage = await (await import("@/lib/hub/access.server")).freeUsage().catch(() => ({ total: 0, last7: 0 }));
+    const free_usage = await (await import("@/lib/hub/access.server")).freeUsage().catch(() => ({ total: 0, last7: 0, starts: 0, starts7: 0 }));
     return { apps, global, manifest_version: manifest.version, dimension_keys, free_usage };
   });
 

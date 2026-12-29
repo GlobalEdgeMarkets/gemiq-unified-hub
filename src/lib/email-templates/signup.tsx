@@ -15,17 +15,21 @@ import {
   Text,
 } from '@react-email/components'
 import { BRAND, styles } from './_brand'
+import { signupEmailLine } from '@/lib/access-wording'
 
 interface SignupEmailProps {
   siteName: string
   siteUrl: string
   recipient: string
   confirmationUrl: string
+  /** False once free score is on: the trial is then offered only for card-trial assessments. */
+  offerTrial?: boolean
 }
 
 export const SignupEmail = ({
   recipient,
   confirmationUrl,
+  offerTrial = true,
 }: SignupEmailProps) => (
   <Html lang="en" dir="ltr">
     <Head />
@@ -47,7 +51,7 @@ export const SignupEmail = ({
             <Link href={`mailto:${recipient}`} style={styles.link}>
               {recipient}
             </Link>{' '}
-            to activate your account and start your 7-day trial.
+            {signupEmailLine(offerTrial)}
           </Text>
           <Button style={styles.button} href={confirmationUrl}>
             Confirm my email

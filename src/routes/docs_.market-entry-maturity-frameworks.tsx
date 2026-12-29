@@ -1,6 +1,10 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import gemLogo from "@/assets/gem-logo-light-white-mint.png.asset.json";
 import { buildHead } from "@/lib/seo";
+import { getAccessView } from "@/lib/free-access.functions";
+import { majorityMode, startWording } from "@/lib/access-wording";
+import { StartLink } from "@/components/StartLink";
+import { IQ_PRODUCTS } from "@/lib/iq-catalog";
 
 const URL = "https://gemiq.globaledgemarkets.com/docs/market-entry-maturity-frameworks";
 const TITLE = "Market Entry Maturity Assessment: Applying Maturity Models and TRL/MRL";
@@ -10,6 +14,7 @@ const DESCRIPTION =
 const DISPLAY = { fontFamily: "'League Spartan', sans-serif" } as const;
 
 export const Route = createFileRoute("/docs_/market-entry-maturity-frameworks")({
+  loader: () => getAccessView(),
   head: () => ({
     ...buildHead({
       title: TITLE,
@@ -75,6 +80,7 @@ const LEVELS = [
 ];
 
 function Page() {
+  const mode = majorityMode(Route.useLoaderData(), IQ_PRODUCTS.map((p) => p.key));
   return (
     <div className="min-h-screen w-full bg-[#0a0a16] font-sans text-white antialiased">
       <header className="border-b border-white/10 bg-[#0a0a16]/80 backdrop-blur-xl">
@@ -230,14 +236,13 @@ function Page() {
             Run a single assessment or unlock the full suite and track maturity quarterly.
           </p>
           <div className="mt-6 flex flex-wrap gap-3">
-            <Link
-              to="/auth"
-              search={{ mode: "signup", trial: "1" }}
+            <StartLink
+              mode={mode}
               className="rounded-full bg-[#05CFAB] px-6 py-3 text-sm font-bold text-[#0a0a16]"
               style={DISPLAY}
             >
-              Start free trial
-            </Link>
+              {startWording(mode).navCta}
+            </StartLink>
             <Link
               to="/"
               className="rounded-full border border-white/15 bg-white/5 px-5 py-3 text-sm font-semibold text-white hover:bg-white/10"

@@ -1,6 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { corsHeaders } from "@/lib/hub/http";
 import manifest from "@/lib/hub/manifest.json";
+import { resolveMode } from "@/lib/access-mode";
+import { appCopy } from "@/lib/access-wording";
 
 /**
  * GET /api/public/manifest
@@ -57,16 +59,27 @@ export const Route = createFileRoute("/api/public/manifest")({
             if (v) (pricing.copy as Record<string, string>)[k] = v;
           }
         }
+        // Live access modes (Admin); the static block (all card_trial, off) wins if the DB is down.
+        const accessBase = control
+          ? { ...manifest.access, enabled: control.access.enabled, apps: { ...manifest.access.apps, ...control.access.apps } }
+          : manifest.access;
+        // Wording per mode comes from the one helper (src/lib/access-wording.ts); card_trial = today's wording.
+        const today = { checkout_cta: pricing.copy.checkout_cta, trial_line: pricing.copy.trial_line };
+        const access = {
+          ...accessBase,
+          plans_offer_trial: !accessBase.enabled,
+          apps: Object.fromEntries(Object.entries(accessBase.apps as Record<string, { mode: unknown }>).map(([k, a]) => {
+            const mode = resolveMode(accessBase.enabled, a.mode);
+            return [k, { ...a, mode, copy: appCopy(mode, today) }];
+          })),
+        };
         const merged = {
           ...manifest,
           pricing,
           control: control
             ? { global: control.global, apps: control.apps }
             : { global: { notice: null, notice_level: "info" }, apps: {} },
-          // Live access modes (Admin); the static block (all card_trial, off) wins if the DB is down.
-          access: control
-            ? { ...manifest.access, enabled: control.access.enabled, apps: { ...manifest.access.apps, ...control.access.apps } }
-            : manifest.access,
+          access,
           // Live report settings; null when the DB is unreachable (IQs keep their last copy).
           report,
           // Published Hub content version per IQ (null = none published; keep built-in questions).

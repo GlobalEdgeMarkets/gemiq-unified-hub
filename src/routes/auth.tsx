@@ -3,7 +3,8 @@ import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { getSessionStatus } from "@/lib/session-status.functions";
 import { z } from "zod";
-import { iqContextFromReturnUrl } from "@/lib/hub/iq-context";
+import { iqContextFromReturnUrl, priceLineFor } from "@/lib/hub/iq-context";
+import { modeOf, signupNotice } from "@/lib/access-wording";
 import { HubHeader } from "@/components/HubHeader";
 import { ACCENT, IQ_PRODUCTS } from "@/lib/iq-catalog";
 import { buildHead } from "@/lib/seo";
@@ -13,7 +14,7 @@ import { getFlowContext } from "@/lib/checkout-flow.functions";
 import { resolvePlan, DEFAULT_TRIAL_PLAN } from "@/lib/plan-aliases";
 import { startCheckout } from "@/lib/checkout-client";
 import { PRICING } from "@/lib/pricing";
-import { beginFreeStart } from "@/lib/free-access.functions";
+import { beginFreeStart, getAccessView } from "@/lib/free-access.functions";
 
 const searchSchema = z.object({
   // External links (IQ sites, WordPress) send plain `?trial=1`, which the router
@@ -40,7 +41,10 @@ export const Route = createFileRoute("/auth")({
   validateSearch: searchSchema,
   loaderDeps: ({ search }) => ({ redirect: search.redirect }),
   // Return address is checked on the server against the app registry; unknown hosts → dashboard.
-  loader: async ({ deps }) => getFlowContext({ data: { url: deps.redirect } }),
+  loader: async ({ deps }) => {
+    const [flow, access] = await Promise.all([getFlowContext({ data: { url: deps.redirect } }), getAccessView()]);
+    return { ...flow, access };
+  },
   head: () =>
     buildHead({
       title: "Sign in — GEM.IQ Hub",
@@ -61,8 +65,9 @@ const IQ_LIST = IQ_PRODUCTS.map((p) => ({
 
 function AuthPage() {
   const search = useSearch({ from: "/auth" });
-  const { url: safeReturn, flowOn } = Route.useLoaderData();
+  const { url: safeReturn, flowOn, access } = Route.useLoaderData();
   const iq = iqContextFromReturnUrl(safeReturn);
+  const iqMode = iq ? modeOf(access, iq.key) : "card_trial";
   const defaultMode = search.mode ?? (iq ? "signup" : "signin");
   const [mode, setMode] = useState<"signin" | "signup">(defaultMode);
   const [email, setEmail] = useState("");
@@ -349,9 +354,9 @@ function AuthPage() {
           )}
           {iq && mode === "signup" && !isFree && (
             <div className="rounded-md border border-gem-mint/40 bg-gem-mint/5 p-3.5 text-xs text-gem-navy/80">
-              <p className="font-semibold text-gem-navy">{iq.priceLine}</p>
+              <p className="font-semibold text-gem-navy">{priceLineFor(iqMode)}</p>
               <p className="mt-1 text-gem-navy/65">
-                After creating your account, you'll be taken to secure checkout to activate {iq.name}.
+                {signupNotice(iqMode, iq.name, !!(search.buy || search.trial || search.plan))}
               </p>
             </div>
           )}

@@ -1,19 +1,17 @@
 # Free score: per-assessment access modes
 
-Nothing is changed yet. The build touches the protected Hub contract files; approval is permission for those only.
-
 ## A. How it works today (checked in code and data)
 
 | Step | Today | File |
 |---|---|---|
 | Sign-up | Email + password, signed in at once. Email confirmation is off (all 13 confirmed accounts were confirmed the second they were created) | `routes/auth.tsx`, `api/public/auth/session.ts` |
 | Trial checkout | A `trial=1` link opens 7-day card checkout | `lib/auth-checkout.ts`, `billing/create-checkout.ts` |
-| Plan check for apps | `authenticated, active, trialing, trial_exhausted, credits_available, entitled, plan_tier, subscription, user` | `billing/check-subscription.ts` |
-| Accept / refuse | Refused only for trial used (402 `trial_limit_reached`) and Growth limit (402 `plan_limit_reached`). A signed-in person with no plan is accepted as `unpaid`; signed-out as `none` (the entitlement stored on the result; others: `subscription`, `trial`, `single_credit`) | `submissions/submit.ts` |
+| Plan check for apps | `active, trialing, trial_exhausted, credits_available, entitled, plan_tier, subscription` | `billing/check-subscription.ts` |
+| Accept / refuse | Refused only for trial used (402 `trial_limit_reached`) and Growth limit (402 `plan_limit_reached`). A signed-in person with no plan is accepted as `unpaid`; signed-out as `none` (entitlement, stored on the result) | `submissions/submit.ts` |
 | Lock rule | Admin override wins; otherwise locked only when no paid plan and entitlement is `trial` or `unpaid`. `none` or missing counts as unlocked | `lib/report-settings.ts` |
 | Status | Returns `report_locked` and `entitlement` for a result id | `submissions/status.ts` |
 | Unlock page | Plans only; no-plan visitors already see "Continue to checkout", no trial | `routes/unlock.tsx` |
-| Dashboard card | Locked results still show strongest, biggest gap and every dimension bar with scores | `lib/dashboard.server.ts`, `routes/dashboard.tsx` |
+| Dashboard card | Locked results still show strongest, biggest gap and every dimension bar | `lib/dashboard.server.ts`, `routes/dashboard.tsx` |
 | Hub report page | Locked view follows Admin → Reports "trial access", plus a benchmark teaser | `lib/hub/report-control.server.ts` |
 | Published contract | `deep_links`, `pricing` (incl. `pricing.trial`, `pricing.copy`) at version 1.14.1 | `lib/hub/manifest.json`, `api/public/manifest.ts` |
 
@@ -29,11 +27,11 @@ access.free.assessments_per_account  1
 access.free.locked_view              "score_tier_top3_gaps"
 deep_links.start_free                …/auth?mode=signup&free=1&redirect={return_url}
 ```
-Manifest version 1.15.0. If the Hub cannot read the setting, every mode falls back to `card_trial`.
+Manifest version 1.15.0. If the setting cannot be read, every mode falls back to `card_trial`.
 
 **Free allowance.** One server-only record per account: when the email was checked and when the free assessment was used (which result, which assessment). It is claimed before the result is saved, so two simultaneous submits cannot both win. Restored by Admin "Delete user" (record goes with the account) and "Reset all reports" (cleared, like trial counters today).
 
-**Entitlement and lock rule.** New value `free`. New rule: override wins; otherwise a result is unlocked only if a paid plan is active or its entitlement is `subscription` or `single_credit`. That locks `free`, `trial`, `unpaid`, `none` and missing. Rows affected by closing the gap: 6 results marked `none`, all from Admin quick tests with no account; no customer result changes.
+**Entitlement and lock rule.** New value `free`. New rule: override wins; otherwise a result is unlocked only if a paid plan is active or its entitlement is `subscription` or `single_credit`. That locks `free`, `trial`, `unpaid`, `none` and missing. Rows affected: 6 results marked `none`, all Admin quick tests with no account; no customer result changes.
 
 **Sign-up with no card.** `start_free` opens the same form, with the card notice replaced by "No card needed. Confirm your email to see your score." The Hub then emails a confirm link that returns the person to the assessment. Confirmation for all sign-ups would change TariffIQ and break sign-up in apps not yet updated, so the check is Hub-run and for free starts only (decision 1).
 
@@ -62,13 +60,13 @@ Stored Messaging and Admin global wording contain no trial wording.
 
 ## C. Contract for the assessment apps
 
-1. Read `access.apps.<your key>.mode` and `access.enabled` from the manifest every 5 minutes. If missing or disabled, behave as `card_trial`.
-2. Before starting, call check-subscription with `?assessment=<key>`. Start only when `can_start` is true; otherwise send the person to `next_url`.
+1. Read `access.enabled` and `access.apps.<key>.mode` from the manifest every 5 minutes; if missing or off, act as `card_trial`.
+2. Before starting, call check-subscription with `?assessment=<key>`; start only if `can_start`, else go to `next_url`.
 3. Links: signed-out in `free_score` → `deep_links.start_free`; `card_trial` → `signup_trial_*`; `paid_only` → `buy_single_assessment` or `unlock`. Always add your page as `redirect`.
 4. Submit as today, signed in, with `attempt_id`.
-5. On 402 `free_limit_reached` or `payment_required`, go to the `unlock_url` in the reply. On 403 `email_not_confirmed`, show "confirm your email".
-6. A locked view may show score, tier and the three lowest dimensions by name and tier. Nothing else.
-7. Locked or not always comes from the status endpoint, never from your own logic.
+5. On 402 `free_limit_reached` or `payment_required`, go to the reply's `unlock_url`; on 403 `email_not_confirmed`, ask them to confirm.
+6. A locked view shows score, tier and the three lowest dimensions by name and tier, nothing else.
+7. Locked or not always comes from the status endpoint.
 
 No flag day: every app starts as `card_trial`; the owner switches each to `free_score` in Admin once that app is updated. TariffIQ stays `card_trial`, unchanged.
 
@@ -76,7 +74,7 @@ No flag day: every app starts as `card_trial`; the owner switches each to `free_
 
 - `hub_iq_apps.access_mode`, default `card_trial`.
 - `hub_global_settings.access_modes_enabled`, default off.
-- New server-only table for the free allowance and email check; no customer access.
+- New server-only table for the free allowance and email check.
 
 Nothing is dropped, renamed or retyped and existing rows get safe defaults, so this fits "backward incompatible migrations: never allow".
 
@@ -92,7 +90,7 @@ Nothing is dropped, renamed or retyped and existing rows get safe defaults, so t
 ## F. HubSpot and Stripe (list only)
 
 - `gem_entitlement` is a dropdown with only Plan, Trial, Single assessment, None. `free` needs a new option; `unpaid` is already missing.
-- `gem_report_locked` and `gem_report_url` need no change (free is locked, so it gets the Hub page and no PDF).
+- `gem_report_locked`, `gem_report_url`: no change (free is locked: Hub page, no PDF).
 - "Day 5 trial unlock" keys on trial + locked, so it will not fire for free. Recommend a copy for free + locked.
 - "Day 2 tier advice", "Day 90 retake" and "Set marketing contact" run for everyone; check Day 2 does not promise a full report.
 - Stripe: nothing new; the free path never reaches Stripe; test key stays.
@@ -107,7 +105,7 @@ Off switch: Admin "Free score: on/off". Off (the default after build) makes ever
 
 - Repeat sign-ups: email check required; `name+tag@` variants count as one; disposable domains not blocked at launch; Admin shows free starts per day.
 - Signed-out submits and shared links: locked results show only score, tier and three gap names.
-- Tampered app: the Hub decides at submit and status, so an app cannot unlock itself.
+- Tampered app: the Hub decides at submit and status.
 - Mixed modes on the home page: the hero button follows the majority mode.
 
 **Approval 1 (engine, invisible while off):** database, Admin setting and switch, manifest 1.15.0, plan check, submit, lock rule, `start_free` and email check, restore on delete/reset, toolkit, app prompts, tests.

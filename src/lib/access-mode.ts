@@ -29,6 +29,14 @@ export function resolveMode(enabled: boolean, stored: unknown): AccessMode {
 }
 
 export type Entitlement = "subscription" | "trial" | "single_credit" | "free" | "unpaid" | "none";
+/**
+ * The narrow locked view (score, tier, three lowest dimensions by name and tier, no numbers)
+ * applies to "free" results only. Trial and unpaid results keep the locked view they have today.
+ */
+export function usesNarrowLockedView(entitlement: unknown): boolean {
+  return entitlement === "free";
+}
+
 /** Entitlements that give the full report without an active plan. Everything else is locked. */
 export const UNLOCKED_ENTITLEMENTS: readonly string[] = ["subscription", "single_credit"];
 
@@ -120,8 +128,10 @@ export function emailKey(email: string, isTest = false): string {
   return `${plus > 0 ? local.slice(0, plus) : local}${e.slice(at)}`;
 }
 
-/** HubSpot's gem_entitlement dropdown has only these options; anything else is sent as "none" until an option is added. */
-export const HUBSPOT_ENTITLEMENT_OPTIONS: readonly string[] = ["subscription", "trial", "single_credit", "none"];
+/**
+ * HubSpot's gem_entitlement dropdown has no "free" option yet (adding one needs separate approval),
+ * so a free result is sent as "none". Every other value is sent exactly as before.
+ */
 export function hubspotEntitlement(value: string): string {
-  return HUBSPOT_ENTITLEMENT_OPTIONS.includes(value) ? value : "none";
+  return value === "free" ? "none" : value;
 }

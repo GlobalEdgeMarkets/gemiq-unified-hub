@@ -99,7 +99,7 @@ export function buildContactProperties(args: {
       ? `https://gemiq.globaledgemarkets.com/report/${args.workflow.submission_id}`
       : args.workflow.report_url;
     props.gem_report_locked = args.workflow.report_locked;
-    // HubSpot's dropdown has no option for newer values (free, unpaid) yet — see access-mode.ts.
+    // HubSpot's dropdown has no "free" option yet, so free is sent as "none" — see access-mode.ts.
     props.gem_entitlement = hubspotEntitlement(args.workflow.entitlement);
   }
 

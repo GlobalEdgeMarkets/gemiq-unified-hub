@@ -4,6 +4,7 @@ import { customerReportUrlFor } from "@/lib/hub/report-control.server";
 import { createHubServiceClient } from "@/lib/hub/supabase-server";
 import { REGISTRY_BY_KEY, LIVE_REGISTRY } from "@/lib/hub/assessments";
 import { isReportLocked } from "@/lib/report-settings";
+import { UNLOCKED_ENTITLEMENTS, hubspotEntitlement } from "@/lib/access-mode";
 import { buildTestDimensions, registryKeys } from "@/lib/hub/dimensions";
 import type { E2eCheck, E2eRun, E2eSettings, E2eStatus } from "@/lib/e2e";
 
@@ -159,7 +160,10 @@ export async function checkRun(runId: string): Promise<E2eRun> {
       : { status: "fail", detail: [dc.missing?.length ? `missing: ${dc.missing.join(", ")}` : "", dc.unknown?.length ? `unknown: ${dc.unknown.join(", ")}` : ""].filter(Boolean).join("; ") || "empty" });
     add("report_link", "Report link and lock", wantTrial && !locked
       ? { status: "fail", detail: "Trial report should be locked but isn't" }
-      : { status: "pass", detail: `${await customerReportUrlFor({ ...sub, assessment_key: r.assessment_key })} (${locked ? "locked" : "unlocked"})` });
+      // Quick tests submit signed-out ("none"), which is locked like every result not covered by a plan or purchase.
+      : !locked && !UNLOCKED_ENTITLEMENTS.includes(ent)
+        ? { status: "fail", detail: `A "${ent}" result should be locked but isn't` }
+        : { status: "pass", detail: locked ? `${HUB}/report/${sub.id} (locked, as expected for "${ent}")` : `${await customerReportUrlFor({ ...sub, assessment_key: r.assessment_key })} (unlocked)` });
   }
 
   let contact: HsContact | null = null;
@@ -186,7 +190,7 @@ export async function checkRun(runId: string): Promise<E2eRun> {
       ["hs_tier", "HubSpot: tier", !!p.gem_score_tier, p.gem_score_tier ?? "empty"],
       ["hs_report", "HubSpot: report link", !!p.gem_report_url && p.gem_report_url === expectReport, p.gem_report_url ?? "empty"],
       ["hs_submitted", "HubSpot: submitted at", !!p.gem_assessment_submitted_at, p.gem_assessment_submitted_at ?? "empty"],
-      ["hs_entitlement", "HubSpot: entitlement", (p.gem_entitlement ?? "").toLowerCase() === ent, p.gem_entitlement ?? "empty"],
+      ["hs_entitlement", "HubSpot: entitlement", (p.gem_entitlement ?? "").toLowerCase() === hubspotEntitlement(ent), p.gem_entitlement ?? "empty"],
       ["hs_locked", "HubSpot: report locked", String(p.gem_report_locked ?? "false") === String(isReportLocked(sub, false)), p.gem_report_locked ?? "empty"],
     ];
     for (const [k, label, ok, val] of fieldChecks) add(k, label, ok ? { status: "pass", detail: val } : late(`Got ${val}`));

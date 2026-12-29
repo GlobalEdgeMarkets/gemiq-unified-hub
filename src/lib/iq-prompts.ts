@@ -26,7 +26,8 @@ GEM.IQ assessments are built on publicly published frameworks — including NASA
    - Before letting anyone start, call ${HUB}/api/public/billing/check-subscription?assessment=${app.key}&redirect=<this page, URL-encoded> with the Hub session. Start only when can_start is true; otherwise send the person to next_url.
    - Signed-out buttons: free_score → deep_links.start_free; card_trial → deep_links.signup_trial_*; paid_only → deep_links.buy_single_assessment or deep_links.unlock. Always put this page in redirect.
    - Submit as today, signed in, with attempt_id. On 402 free_limit_reached or payment_required go to the reply's unlock_url (add ?redirect=<this page>); on 403 email_not_confirmed go to the reply's confirm_url.
-   - A locked result may show only the score, the tier and the three lowest dimensions by name and tier — no numbers per dimension, diagnosis, advice, benchmarks, plan or PDF.
+   - A locked result whose entitlement is "free" may show only the score, the tier and the three lowest dimensions by name and tier — no numbers per dimension, diagnosis, advice, benchmarks, plan or PDF. Locked trial results keep the view they have today.
+   - Offer the 7-day trial only while this app's mode is card_trial.
    - Locked or not always comes from ${HUB}/api/public/submissions/status?id=<submission id>, never from your own logic. Changing the mode never changes results that already exist.
 6. When done, tell me the exact status link address.`;
 }

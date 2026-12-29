@@ -178,7 +178,8 @@ export interface HubManifest {
     enabled: boolean;
     default_mode: HubAccessMode;
     apps: Record<AssessmentKey, { mode: HubAccessMode }>;
-    free: { assessments_per_account: number; locked_view: string };
+    /** `locked_view` applies only to results whose entitlement is listed in `locked_view_applies_to` ("free"). */
+    free: { assessments_per_account: number; locked_view: string; locked_view_applies_to?: string[] };
   };
   /** Live control set in GEM Hub Central Admin, added in 1.7.0. */
   control?: {

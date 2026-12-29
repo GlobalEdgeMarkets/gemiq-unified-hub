@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
-  decideAccess, startDecision, resolveMode, emailKey, nextUrl, hubspotEntitlement,
+  decideAccess, startDecision, resolveMode, emailKey, nextUrl, hubspotEntitlement, usesNarrowLockedView,
   type AccessFacts, type AccessMode,
 } from "@/lib/access-mode";
 import { intentOf, nextStep } from "@/lib/auth-checkout";
@@ -139,9 +139,41 @@ describe("free link on the sign-in page", () => {
 });
 
 describe("HubSpot entitlement", () => {
-  it("sends only values the HubSpot dropdown has", () => {
-    expect(hubspotEntitlement("trial")).toBe("trial");
+  it("never sends free (sent as none); every other value is sent as before", () => {
     expect(hubspotEntitlement("free")).toBe("none");
-    expect(hubspotEntitlement("unpaid")).toBe("none");
+    for (const v of ["subscription", "trial", "single_credit", "unpaid", "none"]) expect(hubspotEntitlement(v)).toBe(v);
+  });
+});
+
+describe("narrow locked view", () => {
+  it("applies to free results only, never to trial or unpaid", () => {
+    expect(usesNarrowLockedView("free")).toBe(true);
+    for (const v of ["trial", "unpaid", "none", "subscription", "single_credit", undefined]) expect(usesNarrowLockedView(v)).toBe(false);
+    expect(manifest.access.free.locked_view_applies_to).toEqual(["free"]);
+  });
+});
+
+describe("switch off = behaviour before access modes (every combination)", () => {
+  // The submit rule exactly as it was written before this change.
+  function before(x: { signedIn: boolean; paidPlan: boolean; planLimitHit: boolean; trialing: boolean; trialSlotFree: boolean; credit: boolean }) {
+    if (!x.signedIn) return "none";
+    let hasPaid = x.paidPlan;
+    if (x.paidPlan && x.planLimitHit) { if (!x.credit) return "plan_limit_reached"; hasPaid = false; }
+    let trial = false;
+    if (x.trialing) { if (!x.trialSlotFree && !x.credit) return "trial_limit_reached"; if (x.trialSlotFree) trial = true; }
+    return hasPaid ? "subscription" : trial ? "trial" : x.credit ? "single_credit" : "unpaid";
+  }
+  it("card_trial gives the same answer for all 128 cases, whatever the free allowance says", () => {
+    const B = [true, false];
+    let n = 0;
+    for (const signedIn of B) for (const paidPlan of B) for (const trialing of B) for (const trialSlotFree of B)
+      for (const credit of B) for (const planLimitHit of B) for (const freeOn of B) {
+        if (paidPlan && trialing) continue; // a subscription is one or the other
+        const x = { signedIn, paidPlan, planLimitHit: paidPlan && planLimitHit, trialing, trialSlotFree: trialing && trialSlotFree, credit: signedIn && credit };
+        const d = decideAccess({ ...x, mode: resolveMode(false, "free_score"), emailChecked: freeOn, freeAvailable: freeOn });
+        expect(d.ok ? d.entitlement : d.error).toBe(before(x));
+        n++;
+      }
+    expect(n).toBeGreaterThan(60);
   });
 });

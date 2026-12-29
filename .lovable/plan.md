@@ -20,12 +20,12 @@
 **Mode storage and Admin.** A new `access_mode` on each assessment's registry row, edited in Admin → Assessments → Health & settings beside Pause (warns if the app has not reported contract 1.15.0). Published live, no rebuild:
 
 ```text
-access.enabled                       true | false   (master switch)
-access.default_mode                  "card_trial"
-access.apps.<key>.mode               "free_score" | "card_trial" | "paid_only"
+access.enabled  true | false   (master switch)
+access.default_mode  "card_trial"
+access.apps.<key>.mode  "free_score" | "card_trial" | "paid_only"
 access.free.assessments_per_account  1
-access.free.locked_view              "score_tier_top3_gaps"
-deep_links.start_free                …/auth?mode=signup&free=1&redirect={return_url}
+access.free.locked_view  "score_tier_top3_gaps"
+deep_links.start_free  …/auth?mode=signup&free=1&redirect={return_url}
 ```
 Manifest version 1.15.0. If the setting cannot be read, every mode falls back to `card_trial`.
 
